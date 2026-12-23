@@ -51,16 +51,16 @@ export const Modal: React.FC<ModalProps> = ({
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidthClass} rounded-2xl bg-white border border-slate-200 shadow-2xl z-10 overflow-hidden my-8`}
+        className={`admin-modal-surface relative w-full ${maxWidthClass} rounded-2xl bg-white border border-slate-200 shadow-2xl z-10 overflow-hidden my-8`}
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
-          <h3 className="text-lg font-bold text-slate-900 tracking-wide">{title || ''}</h3>
+        <div className="admin-modal-header flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+          <h3 className="admin-modal-title text-lg font-bold text-slate-900 tracking-wide">{title || ''}</h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
+            className="admin-modal-close p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />

@@ -78,6 +78,45 @@
     color: #64748B;
   }
 
+  /* Scoped dark surface for modals opened inside /admin console */
+  .admin-dark .admin-modal-surface {
+    background: #0F172A;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #F8FAFC;
+  }
+  .admin-dark .admin-modal-header {
+    background: #0B1220;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+  .admin-dark .admin-modal-title {
+    color: #FFFFFF;
+  }
+  .admin-dark .admin-modal-close {
+    color: #94A3B8;
+  }
+  .admin-dark .admin-modal-close:hover {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .admin-dark .admin-modal-surface input,
+  .admin-dark .admin-modal-surface textarea,
+  .admin-dark .admin-modal-surface select {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #F8FAFC;
+  }
+  .admin-dark .admin-modal-surface input::placeholder,
+  .admin-dark .admin-modal-surface textarea::placeholder {
+    color: #64748B;
+  }
+  .admin-dark .admin-modal-surface label {
+    color: #CBD5E1;
+  }
+  .admin-dark .admin-modal-surface option {
+    background-color: #0F172A;
+    color: #F8FAFC;
+  }
+
   .glass-card-hover {
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
