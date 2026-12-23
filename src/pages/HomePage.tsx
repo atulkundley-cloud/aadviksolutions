@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { HeroSection } from '../components/home/HeroSection';
 import { ServicesBento } from '../components/home/ServicesBento';
-import { OurLegacySection } from '../components/home/OurLegacySection';
 import { PortfolioPreview } from '../components/home/PortfolioPreview';
 import { MethodologySection } from '../components/home/MethodologySection';
 import { TestimonialsSection } from '../components/home/TestimonialsSection';
@@ -19,7 +18,6 @@ export const HomePage: React.FC = () => {
     <div className="relative">
       <HeroSection />
       <ServicesBento />
-      <OurLegacySection />
       <PortfolioPreview />
       <MethodologySection />
       <TestimonialsSection />
