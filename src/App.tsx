@@ -37,6 +37,12 @@ import { CustomerDashboardPage } from './pages/bgi/CustomerDashboardPage';
 import { ConsultantDashboardPage } from './pages/bgi/ConsultantDashboardPage';
 import { BgiAdminPage } from './pages/bgi/BgiAdminPage';
 
+// Aadvik Automate Self-Service WhatsApp SaaS Platform
+import { AadvikAutomatePage } from './pages/automate/AadvikAutomatePage';
+import { AutomateOnboardingPage } from './pages/automate/AutomateOnboardingPage';
+import { AutomateDashboardPage } from './pages/automate/AutomateDashboardPage';
+import { AutomateAdminPage } from './pages/automate/AutomateAdminPage';
+
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -70,6 +76,12 @@ export const App: React.FC = () => {
               <Route path="/services/whatsapp-automation" element={<PublicLayout><WhatsAppAutomationPage /></PublicLayout>} />
               <Route path="/services/whatsapp-automation/demo" element={<PublicLayout><WhatsAppDemoPage /></PublicLayout>} />
               <Route path="/whatsapp-api-automation" element={<PublicLayout><WhatsAppAutomationPage /></PublicLayout>} />
+
+              {/* Aadvik Automate Self-Service SaaS Routes */}
+              <Route path="/aadvik-automate" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
+              <Route path="/aadvik-automate/onboarding" element={<PublicLayout><AutomateOnboardingPage /></PublicLayout>} />
+              <Route path="/aadvik-automate/dashboard" element={<PublicLayout><AutomateDashboardPage /></PublicLayout>} />
+              <Route path="/aadvik-automate/admin" element={<PublicLayout><AutomateAdminPage /></PublicLayout>} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
 

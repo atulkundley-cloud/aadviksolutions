@@ -3,9 +3,12 @@ import crypto from 'node:crypto';
 import { db, initSchema, hashPassword, verifyPassword, createNotification, logAudit } from './db.mjs';
 import { seedIfEmpty } from './seed.mjs';
 import { computeAssessmentResult, scoreAnswerValue } from './engine.mjs';
+import { initAutomateSchema } from './automateDb.mjs';
+import { handleAutomateRoutes } from './automateRoutes.mjs';
 
 initSchema();
 seedIfEmpty();
+initAutomateSchema();
 
 const PORT = Number(process.env.BGI_SERVER_PORT || 3001);
 const WEBHOOK_SECRET = process.env.BGI_WEBHOOK_SECRET || 'local_dev_mock_webhook_secret_change_in_prod';
@@ -300,6 +303,13 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         user: { id: user.id, email: user.email, full_name: user.full_name, phone: user.phone, role: user.role, is_demo: user.is_demo },
       });
+    }
+
+    // Aadvik Automate SaaS Platform routes (handles public + authenticated + admin)
+    if (pathname.startsWith('/api/automate/')) {
+      const maybeUser = getAuthUser(req);
+      await handleAutomateRoutes({ pathname, method, user: maybeUser, readBody, sendJson, res, url, req });
+      return;
     }
 
     // Require auth below for all private routes

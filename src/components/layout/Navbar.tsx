@@ -103,6 +103,12 @@ export const Navbar: React.FC = () => {
                         <MessageSquare className="w-4 h-4 text-[#FF6B00] shrink-0" />
                         <span>WhatsApp API &amp; Automation</span>
                       </Link>
+                      <Link
+                        to="/aadvik-automate"
+                        className="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-[#EA580C] hover:bg-orange-50"
+                      >
+                        Aadvik Automate (Free Trial)
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -199,17 +205,29 @@ export const Navbar: React.FC = () => {
                     {link.label}
                   </Link>
                   {link.path === '/services' && (
-                    <Link
-                      to="/services/whatsapp-automation"
-                      className={`ml-4 px-4 py-2.5 text-sm font-semibold rounded-xl transition-colors flex items-center gap-2 ${
-                        location.pathname === '/services/whatsapp-automation'
-                          ? 'bg-orange-50 text-[#EA580C]'
-                          : 'text-slate-600 hover:text-[#EA580C] hover:bg-slate-50'
-                      }`}
-                    >
-                      <MessageSquare className="w-4 h-4 text-[#FF6B00]" />
-                      <span>WhatsApp API &amp; Automation</span>
-                    </Link>
+                    <>
+                      <Link
+                        to="/services/whatsapp-automation"
+                        className={`ml-4 px-4 py-2.5 text-sm font-semibold rounded-xl transition-colors flex items-center gap-2 ${
+                          location.pathname === '/services/whatsapp-automation'
+                            ? 'bg-orange-50 text-[#EA580C]'
+                            : 'text-slate-600 hover:text-[#EA580C] hover:bg-slate-50'
+                        }`}
+                      >
+                        <MessageSquare className="w-4 h-4 text-[#FF6B00]" />
+                        <span>WhatsApp API &amp; Automation</span>
+                      </Link>
+                      <Link
+                        to="/aadvik-automate"
+                        className={`ml-4 px-4 py-2 text-sm font-semibold rounded-xl transition-colors ${
+                          location.pathname.startsWith('/aadvik-automate')
+                            ? 'bg-orange-50 text-[#EA580C]'
+                            : 'text-[#EA580C] hover:bg-slate-50'
+                        }`}
+                      >
+                        Aadvik Automate (Free Trial)
+                      </Link>
+                    </>
                   )}
                 </React.Fragment>
               );

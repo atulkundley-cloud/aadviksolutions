@@ -99,6 +99,9 @@ export const Footer: React.FC = () => {
                 <Link to="/services/whatsapp-automation" className="hover:text-slate-950 transition-colors">WhatsApp API &amp; Automation</Link>
               </li>
               <li>
+                <Link to="/aadvik-automate" className="hover:text-slate-950 transition-colors font-semibold text-[#EA580C]">Aadvik Automate (SaaS)</Link>
+              </li>
+              <li>
                 <Link to="/business-consulting" className="hover:text-slate-950 transition-colors">Business Consulting</Link>
               </li>
               <li>
