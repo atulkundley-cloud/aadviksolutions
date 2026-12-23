@@ -41,28 +41,31 @@ async function callGemini({ model, systemInstructions, kbContext, history, userM
       parts: [{ text: `${systemInstructions}\n\nVERIFIED AADVIK KNOWLEDGE BASE:\n${kbContext}` }],
     },
     contents,
-    generationConfig: { temperature: 0.35, maxOutputTokens: 500 },
+    generationConfig: {
+      temperature: 0.55,
+      maxOutputTokens: 200,
+      thinkingConfig: { thinkingBudget: 0 },
+    },
   };
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        if (attempt === 1) return { configured: true, error: `Gemini HTTP ${res.status}`, text: null };
-        continue;
-      }
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      return { configured: true, text: text.trim() };
-    } catch (err) {
-      if (attempt === 1) return { configured: true, error: err.message, text: null };
-    }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { configured: true, error: `Gemini HTTP ${res.status}`, text: null };
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    return { configured: true, text: text.trim() };
+  } catch (err) {
+    return { configured: true, error: err.message, text: null };
+  } finally {
+    clearTimeout(timer);
   }
-  return { configured: true, text: null };
 }
 
 /**

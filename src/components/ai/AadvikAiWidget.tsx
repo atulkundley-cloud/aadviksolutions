@@ -88,7 +88,7 @@ export const AadvikAiWidget: React.FC = () => {
         message: clean,
         conversation_id: convId,
         specialist_mode: nextMode,
-        history: messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+        history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
       });
       setConvId(res.conversation_id || convId);
       setGeminiConfigured(Boolean(res.gemini_configured));
@@ -218,8 +218,10 @@ export const AadvikAiWidget: React.FC = () => {
             )}
 
             {loading && (
-              <div className="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl px-3.5 py-2 w-fit">
-                Aadvik AI is thinking...
+              <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 w-fit flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-bounce" style={{ animationDelay: '300ms' }} />
               </div>
             )}
             {errorMsg && (

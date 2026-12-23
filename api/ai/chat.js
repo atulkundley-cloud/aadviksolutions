@@ -93,7 +93,7 @@ async function callGeminiModel(model, apiKey, kbText, history, message) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const contents = [];
-  for (const h of (Array.isArray(history) ? history : []).slice(-10)) {
+  for (const h of (Array.isArray(history) ? history : []).slice(-6)) {
     const text = String(h?.content || '').trim();
     if (!text) continue;
     contents.push({
@@ -103,19 +103,31 @@ async function callGeminiModel(model, apiKey, kbText, history, message) {
   }
   contents.push({ role: 'user', parts: [{ text: message }] });
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: `${HUMAN_CONSULTANT_PROMPT}\n\nVERIFIED AADVIK FACTS (use naturally, never copy-paste):\n${kbText}` }] },
-      contents,
-      generationConfig: { temperature: 0.65, maxOutputTokens: 450, topP: 0.9 },
-    }),
-  });
-  if (!res.ok) return { ok: false, status: res.status };
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-  return text ? { ok: true, text } : { ok: false, status: 502 };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4500);
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: `${HUMAN_CONSULTANT_PROMPT}\n\nVERIFIED AADVIK FACTS:\n${kbText}` }] },
+        contents,
+        generationConfig: {
+          temperature: 0.55,
+          maxOutputTokens: 200,
+          topP: 0.85,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      }),
+    });
+    if (!res.ok) return { ok: false, status: res.status };
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    return text ? { ok: true, text } : { ok: false, status: 502 };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export default async function handler(req, res) {
@@ -123,32 +135,41 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const message = String(body.message || '').trim().slice(0, 1500);
+  const message = String(body.message || '').trim().slice(0, 1000);
   if (!message) return res.status(400).json({ error: 'Message cannot be empty.' });
 
   const history = Array.isArray(body.history) ? body.history : [];
-  const kbText = VERIFIED_KB.map((k) => `[${k.title}] ${k.text}`).join('\n');
-  const lower = message.toLowerCase();
+  const lower = message.toLowerCase().trim();
   const topKb = VERIFIED_KB.find((k) => k.match.some((m) => lower.includes(m))) || VERIFIED_KB[4];
 
+  // Instant 0ms reply for simple greetings & thanks — no API wait needed!
+  if (/^(hi|hello|hey|namaste|hii|helo|good morning|good afternoon|good evening|thanks|thank you|shukriya|dhanyawad)[!.\s]*$/.test(lower)) {
+    return res.status(200).json({
+      conversation_id: body.conversation_id || `vc-${Date.now()}`,
+      reply: humanFallbackReply(message),
+      provider_mode: 'instant',
+      gemini_configured: Boolean(process.env.GEMINI_API_KEY),
+      sources: [topKb.title],
+    });
+  }
+
+  const kbText = VERIFIED_KB.map((k) => `[${k.title}] ${k.text}`).join('\n');
   const apiKey = process.env.GEMINI_API_KEY || '';
   if (apiKey) {
-    const models = [process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-2.5-flash'];
-    for (const model of models) {
-      try {
-        const result = await callGeminiModel(model, apiKey, kbText, history, message);
-        if (result.ok) {
-          return res.status(200).json({
-            conversation_id: body.conversation_id || `vc-${Date.now()}`,
-            reply: result.text,
-            provider_mode: 'gemini_live',
-            gemini_configured: true,
-            model_used: model,
-            sources: [topKb.title],
-          });
-        }
-      } catch {}
-    }
+    try {
+      const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+      const result = await callGeminiModel(model, apiKey, kbText, history, message);
+      if (result.ok) {
+        return res.status(200).json({
+          conversation_id: body.conversation_id || `vc-${Date.now()}`,
+          reply: result.text,
+          provider_mode: 'gemini_live',
+          gemini_configured: true,
+          model_used: model,
+          sources: [topKb.title],
+        });
+      }
+    } catch {}
   }
 
   return res.status(200).json({
