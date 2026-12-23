@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Layers,
@@ -37,9 +37,8 @@ export const AdminLayout: React.FC = () => {
   }
 
   if (!isAdmin) {
-    // Redirect unauthenticated user to admin login
-    navigate('/admin/login', { replace: true });
-    return null;
+    // Declarative redirect avoids render-phase navigate() blank screens
+    return <Navigate to="/admin/login" replace />;
   }
 
   const navItems = [

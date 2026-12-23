@@ -91,37 +91,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  async function checkAdminStatus(userId: string, email?: string) {
-    if (!supabase) return;
+  async function checkAdminStatus(userId: string, _email?: string): Promise<boolean> {
+    if (!supabase) return false;
     try {
       const { data, error } = await supabase
         .from('admin_profiles')
         .select('*')
         .eq('id', userId)
-        .single();
+        .maybeSingle();
 
       if (!error && data) {
         setAdminProfile(data as AdminProfile);
         setIsAdmin(true);
-      } else {
-        // Fallback check if user has admin email or metadata
-        if (email && email.toLowerCase() === 'aadviksolutionsraipur@gmail.com') {
-          setIsAdmin(true);
-          setAdminProfile({
-            id: userId,
-            email,
-            full_name: 'Administrator',
-            role: 'superadmin',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
-        } else {
-          setIsAdmin(false);
-          setAdminProfile(null);
-        }
+        return true;
       }
-    } catch {
+
+      if (error) {
+        console.warn('Error checking admin_profiles:', error.message);
+      }
+
       setIsAdmin(false);
+      setAdminProfile(null);
+      return false;
+    } catch (err) {
+      console.warn('Exception checking admin_profiles:', err);
+      setIsAdmin(false);
+      setAdminProfile(null);
+      return false;
     }
   }
 
@@ -133,9 +129,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (error) throw error;
         if (data.user) {
           setUser(data.user);
-          await checkAdminStatus(data.user.id, data.user.email);
+          const ok = await checkAdminStatus(data.user.id, data.user.email);
+          if (!ok) {
+            await supabase.auth.signOut();
+            setUser(null);
+            return {
+              success: false,
+              error: `Login verified, lekin "${data.user.email}" abhi public.admin_profiles table mein superadmin nahi hai. Supabase SQL Editor mein admin_profiles insert query run karke dubara login karein.`,
+            };
+          }
           return { success: true };
         }
+        return { success: false, error: 'Authentication failed. No user returned.' };
       } catch (err: any) {
         return { success: false, error: err.message || 'Authentication failed' };
       }
