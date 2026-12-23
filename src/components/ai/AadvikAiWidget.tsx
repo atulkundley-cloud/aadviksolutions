@@ -185,13 +185,19 @@ export const AadvikAiWidget: React.FC = () => {
           const audio = new Audio(dataUrl);
           audioRef.current = audio;
           audio.onended = () => setSpeakingId(null);
-          audio.onerror = () => speakBrowserFallback(id, clean);
+          audio.onerror = () => setSpeakingId(null);
           await audio.play();
           return;
         }
       }
+      // Only fall back to browser voice if Gemini TTS is unconfigured (503) —
+      // never switch to a random different voice mid-conversation!
+      if (r.status === 503) {
+        speakBrowserFallback(id, clean);
+        return;
+      }
     } catch {}
-    speakBrowserFallback(id, clean);
+    setSpeakingId(null);
   };
 
   const toggleListening = () => {
