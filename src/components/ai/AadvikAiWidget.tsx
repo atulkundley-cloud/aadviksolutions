@@ -78,6 +78,7 @@ export const AadvikAiWidget: React.FC = () => {
   const [voiceReplyOn, setVoiceReplyOn] = useState(true);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const SpeechRec = typeof window !== 'undefined'
@@ -108,6 +109,7 @@ export const AadvikAiWidget: React.FC = () => {
   useEffect(() => {
     return () => {
       try { recognitionRef.current?.stop(); } catch {}
+      try { audioRef.current?.pause(); } catch {}
       try { window.speechSynthesis?.cancel(); } catch {}
     };
   }, []);
@@ -115,26 +117,62 @@ export const AadvikAiWidget: React.FC = () => {
   if (!enabled) return null;
 
   const stopSpeaking = () => {
+    try {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    } catch {}
     try { window.speechSynthesis?.cancel(); } catch {}
     setSpeakingId(null);
   };
 
-  const speakText = (id: string, rawText: string) => {
+  const speakBrowserFallback = (id: string, clean: string) => {
     if (!ttsSupported) return;
-    stopSpeaking();
-    const clean = rawText.replace(/[*#_`]/g, '').replace(/\n+/g, '. ');
     const utter = new SpeechSynthesisUtterance(clean);
     const targetLang = detectSpeakLang(clean, speechLang);
     utter.lang = targetLang;
-    utter.rate = 1.0;
-    utter.pitch = 1.0;
+    // Mature, calm, experienced ~40yo male tone
+    utter.rate = 0.94;
+    utter.pitch = 0.88;
     const voices = window.speechSynthesis.getVoices();
-    const matched = voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.split('-')[0].toLowerCase()));
-    if (matched) utter.voice = matched;
+    const maleHints = ['prabhat', 'rishi', 'ravi', 'madhur', 'hemant', 'daniel', 'mark', 'male', 'guy'];
+    const langPrefix = targetLang.split('-')[0].toLowerCase();
+    const preferred =
+      voices.find((v) => v.lang.toLowerCase().startsWith('en-in') && maleHints.some((h) => v.name.toLowerCase().includes(h))) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && maleHints.some((h) => v.name.toLowerCase().includes(h))) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
+    if (preferred) utter.voice = preferred;
     utter.onend = () => setSpeakingId(null);
     utter.onerror = () => setSpeakingId(null);
     setSpeakingId(id);
     window.speechSynthesis.speak(utter);
+  };
+
+  const speakText = async (id: string, rawText: string) => {
+    stopSpeaking();
+    const clean = rawText.replace(/[*#_`]/g, '').replace(/\n+/g, '. ').trim();
+    if (!clean) return;
+    setSpeakingId(id);
+    try {
+      const r = await fetch('/api/ai/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.ok && d.audio_base64) {
+          const audio = new Audio(`data:${d.mime_type || 'audio/wav'};base64,${d.audio_base64}`);
+          audioRef.current = audio;
+          audio.onended = () => setSpeakingId(null);
+          audio.onerror = () => speakBrowserFallback(id, clean);
+          await audio.play();
+          return;
+        }
+      }
+    } catch {}
+    speakBrowserFallback(id, clean);
   };
 
   const toggleListening = () => {
