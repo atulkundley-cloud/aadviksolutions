@@ -1,20 +1,45 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Save, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, CheckCircle2, Globe, Save } from 'lucide-react';
 import { useBgiAuth } from '../../context/BgiAuthContext';
 import { bgiApi } from '../../lib/bgiApi';
+import { BGI_FALLBACK_CATALOG } from '../../lib/bgiFallbackCatalog';
+import {
+  ASSESSMENT_UI,
+  AssessmentLang,
+  CATEGORY_HI,
+  QUESTION_HI,
+  SECTION_HI,
+} from '../../lib/assessmentI18n';
 import { Button } from '../../components/ui/Button';
+
+const LANG_KEY = 'aadvik_assessment_lang';
 
 export const AssessmentPage: React.FC = () => {
   const { user, loading: authLoading } = useBgiAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
-  const [categories, setCategories] = useState<any[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [lang, setLang] = useState<AssessmentLang>(() => {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      return saved === 'hi' ? 'hi' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const t = ASSESSMENT_UI[lang];
+
+  const switchLang = (next: AssessmentLang) => {
+    setLang(next);
+    try { localStorage.setItem(LANG_KEY, next); } catch {}
+  };
+
+  const [categories, setCategories] = useState<any[]>(BGI_FALLBACK_CATALOG.categories);
+  const [selectedCategory, setSelectedCategory] = useState('cat-retail');
   const [submissionId, setSubmissionId] = useState<string | null>(params.get('submission'));
   const [sections, setSections] = useState<any[]>([]);
-  const [currentIdx, setCurrentIdx] = useState(0);
+  const [qIndex, setQIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -29,7 +54,7 @@ export const AssessmentPage: React.FC = () => {
     if (!user) return;
 
     Promise.all([bgiApi.getCatalog(), bgiApi.getProfile()]).then(([catData, profData]) => {
-      setCategories(catData.categories || []);
+      setCategories(catData.categories || BGI_FALLBACK_CATALOG.categories);
       const defaultCat = profData.profile?.category_id || 'cat-retail';
       setSelectedCategory(defaultCat);
 
@@ -38,7 +63,6 @@ export const AssessmentPage: React.FC = () => {
         bgiApi.getSubmission(resumeId).then((res) => {
           setSubmissionId(res.submission.id);
           setSelectedCategory(res.submission.category_id || defaultCat);
-          setCurrentIdx(res.submission.current_section_index || 0);
           setAnswers(res.answers || {});
         }).catch(() => {});
       }
@@ -46,18 +70,35 @@ export const AssessmentPage: React.FC = () => {
   }, [user, authLoading, navigate, params]);
 
   useEffect(() => {
-    if (!selectedCategory) return;
+    if (!selectedCategory || !user) return;
     bgiApi.getQuestionnaire(selectedCategory).then((data) => {
       setSections(data.sections || []);
     }).catch(() => {});
-  }, [selectedCategory]);
+  }, [selectedCategory, user]);
+
+  // Flatten visible questions into a single effortless one-at-a-time list
+  const flatQuestions = useMemo(() => {
+    const list: any[] = [];
+    sections.forEach((sec, secIdx) => {
+      (sec.questions || []).forEach((q: any) => {
+        if (q.depends_on_question_id && answers[q.depends_on_question_id] !== q.depends_on_value) {
+          return;
+        }
+        list.push({ ...q, sectionTitle: sec.title, sectionId: sec.id, sectionIdx: secIdx });
+      });
+    });
+    return list;
+  }, [sections, answers]);
+
+  const safeIdx = Math.min(qIndex, Math.max(0, flatQuestions.length - 1));
+  const currentQ = flatQuestions[safeIdx];
 
   const startAssessment = async () => {
     setSaving(true);
     try {
       const data = await bgiApi.createSubmission(selectedCategory);
       setSubmissionId(data.submission.id);
-      setCurrentIdx(0);
+      setQIndex(0);
       setAnswers({});
     } catch (e: any) {
       setStatusMsg(e.message || 'Could not start assessment.');
@@ -66,25 +107,33 @@ export const AssessmentPage: React.FC = () => {
     }
   };
 
-  const handleSave = async (nextIdx = currentIdx) => {
+  const handleSave = async (nextAnswers = answers, nextIdx = safeIdx) => {
     if (!submissionId) return;
     setSaving(true);
-    setStatusMsg('');
     try {
-      await bgiApi.saveAnswers(submissionId, answers, nextIdx);
-      setStatusMsg('Progress saved.');
-      setTimeout(() => setStatusMsg(''), 2500);
-    } catch (e: any) {
-      setStatusMsg(e.message || 'Save failed.');
-    } finally {
+      const secIdx = flatQuestions[nextIdx]?.sectionIdx ?? 0;
+      await bgiApi.saveAnswers(submissionId, nextAnswers, secIdx);
+      setStatusMsg(t.savedMsg);
+      setTimeout(() => setStatusMsg(''), 1800);
+    } catch {}
+    finally {
       setSaving(false);
+    }
+  };
+
+  const handleAnswer = (qId: string, val: string, autoAdvance = false) => {
+    const nextAnswers = { ...answers, [qId]: val };
+    setAnswers(nextAnswers);
+    if (autoAdvance && safeIdx < flatQuestions.length - 1) {
+      setTimeout(() => {
+        setQIndex((prev) => Math.min(prev + 1, flatQuestions.length - 1));
+      }, 220);
     }
   };
 
   const handleSubmit = async () => {
     if (!submissionId) return;
     setSubmitting(true);
-    setStatusMsg('');
     try {
       const res = await bgiApi.submitAssessment(submissionId, answers);
       navigate(`/business-consulting/reports/${res.result.id}`);
@@ -94,49 +143,77 @@ export const AssessmentPage: React.FC = () => {
     }
   };
 
+  const LangToggle = () => (
+    <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200">
+      <Globe className="w-3.5 h-3.5 text-slate-500 ml-2 mr-0.5" />
+      <button
+        type="button"
+        onClick={() => switchLang('en')}
+        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-colors ${
+          lang === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+        }`}
+      >
+        EN
+      </button>
+      <button
+        type="button"
+        onClick={() => switchLang('hi')}
+        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-colors ${
+          lang === 'hi' ? 'bg-[#FF6B00] text-white shadow-sm' : 'text-slate-500 hover:text-slate-900'
+        }`}
+      >
+        हिंदी
+      </button>
+    </div>
+  );
+
   if (authLoading || !user) {
-    return <div className="min-h-screen pt-32 text-center text-sm text-slate-500">Loading assessment...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA] text-sm text-slate-500">
+        {t.loading}
+      </div>
+    );
   }
 
-  // Step 0: Select industry & start
+  // Step 0: Compact, no-scroll category picker
   if (!submissionId) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] pt-28 pb-20 px-4">
-        <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#EA580C]">Step 1 · Select Business Category</p>
-          <h1 className="font-display text-3xl font-bold text-slate-950 mt-2">Start Your Industry-Specific Assessment</h1>
-          <p className="text-sm text-slate-600 mt-2">
-            Your questionnaire adapts to your selected industry so every question and recommendation fits your actual business model.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`text-left p-4 rounded-xl border transition-colors ${
-                  selectedCategory === cat.id
-                    ? 'border-[#FF6B00] bg-orange-50/50 ring-1 ring-[#FF6B00]/30'
-                    : 'border-slate-200 hover:border-slate-300 bg-white'
-                }`}
-              >
-                <p className="font-bold text-sm text-slate-900">{cat.name}</p>
-                <p className="text-xs text-slate-500 mt-1">{cat.description}</p>
-              </button>
-            ))}
+      <div className="min-h-[calc(100vh-80px)] mt-20 bg-[#FAFAFA] flex items-center justify-center px-4 py-4">
+        <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA580C]">{t.step1Eyebrow}</p>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 mt-0.5">{t.step1Title}</h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">{t.step1Desc}</p>
+            </div>
+            <LangToggle />
           </div>
 
-          <div className="mt-6 p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex items-start gap-2.5 text-xs text-slate-600">
-            <ShieldAlert className="w-4 h-4 text-[#FF6B00] shrink-0 mt-0.5" />
-            <span>
-              <strong>Note:</strong> This is a self-reported business health assessment for operational insight—not an audited financial or professional certification.
-            </span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 my-4">
+            {categories.map((cat) => {
+              const label = lang === 'hi' ? (CATEGORY_HI[cat.id]?.name || cat.name) : cat.name;
+              const selected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all ${
+                    selected
+                      ? 'border-[#FF6B00] bg-orange-50 text-slate-950 ring-1 ring-[#FF6B00]/30'
+                      : 'border-slate-200 hover:border-slate-300 text-slate-700 bg-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="mt-6 flex justify-end">
-            <Button variant="primary" size="lg" onClick={startAssessment} loading={saving}>
-              Begin Assessment <ArrowRight className="w-4 h-4" />
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <p className="text-[11px] text-slate-500">{t.disclaimer}</p>
+            <Button variant="primary" size="md" onClick={startAssessment} loading={saving}>
+              {t.beginBtn} <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
         </div>
@@ -144,201 +221,164 @@ export const AssessmentPage: React.FC = () => {
     );
   }
 
-  const activeSection = sections[currentIdx];
-  const progressPct = sections.length > 0 ? Math.round(((currentIdx + 1) / sections.length) * 100) : 0;
+  const progressPct = flatQuestions.length > 0 ? Math.round(((safeIdx + 1) / flatQuestions.length) * 100) : 0;
+  const qHi = currentQ ? QUESTION_HI[currentQ.id] : undefined;
+  const qText = (lang === 'hi' && qHi?.text) ? qHi.text : currentQ?.question_text;
+  const qHelp = (lang === 'hi' && qHi?.help) ? qHi.help : currentQ?.help_text;
+  const secTitle = currentQ
+    ? (lang === 'hi' ? (SECTION_HI[currentQ.sectionId] || currentQ.sectionTitle) : currentQ.sectionTitle)
+    : '';
+  const isLast = safeIdx >= flatQuestions.length - 1;
 
-  const isQuestionVisible = (q: any) => {
-    if (!q.depends_on_question_id) return true;
-    return answers[q.depends_on_question_id] === q.depends_on_value;
-  };
-
+  // Focused, zero-scroll, one-question-at-a-time viewport layout
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pt-28 pb-20 px-4">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Sidebar Progress */}
-        <aside className="lg:col-span-4 space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
-              <span>Assessment Progress</span>
-              <span>{progressPct}%</span>
+    <div className="min-h-[calc(100vh-80px)] mt-20 bg-[#FAFAFA] flex items-center justify-center px-4 py-4">
+      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+        {/* Top Compact Progress Header */}
+        <div className="px-5 sm:px-7 pt-4 pb-3 border-b border-slate-100">
+          <div className="flex items-center justify-between gap-3 mb-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#EA580C] truncate">
+                {secTitle}
+              </span>
+              {currentQ?.category_id && (
+                <span className="px-2 py-0.5 rounded bg-orange-50 text-[#EA580C] border border-orange-100 text-[10px] font-bold shrink-0">
+                  {t.industryBadge}
+                </span>
+              )}
             </div>
-            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-[#FF6B00] transition-all duration-300" style={{ width: `${progressPct}%` }} />
-            </div>
-
-            <div className="mt-5 space-y-1">
-              {sections.map((sec, idx) => {
-                const answeredInSec = sec.questions.filter((q: any) => answers[q.id] !== undefined && answers[q.id] !== '').length;
-                const active = idx === currentIdx;
-                return (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => {
-                      handleSave(idx);
-                      setCurrentIdx(idx);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-xs transition-colors ${
-                      active ? 'bg-orange-50 text-[#EA580C] font-bold' : 'text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className="truncate">{idx + 1}. {sec.title}</span>
-                    {answeredInSec > 0 ? (
-                      <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#FF6B00]' : 'text-emerald-600'}`} />
-                    ) : (
-                      <span className="text-[10px] text-slate-400">{sec.weight}%</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <LangToggle />
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4 text-xs text-slate-500 leading-relaxed">
-            Self-reported assessment. Your answers are saved locally in SQLite so you can resume anytime from your dashboard.
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#FF6B00] rounded-full transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <span className="text-xs font-bold text-slate-600 shrink-0">
+              {t.questionOf} {safeIdx + 1} {t.of} {flatQuestions.length}
+            </span>
           </div>
-        </aside>
+        </div>
 
-        {/* Main Question Area */}
-        <main className="lg:col-span-8">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
-            {activeSection ? (
-              <>
-                <div className="flex items-center justify-between pb-5 border-b border-slate-100">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#EA580C]">
-                      Dimension {currentIdx + 1} of {sections.length} · Weight {activeSection.weight}%
-                    </p>
-                    <h2 className="font-display text-2xl font-bold text-slate-950 mt-1">{activeSection.title}</h2>
-                    <p className="text-sm text-slate-500 mt-1">{activeSection.description}</p>
+        {/* Single Question Body (Zero Scroll!) */}
+        <div className="px-5 sm:px-7 py-6 min-h-[280px] flex flex-col justify-center">
+          {currentQ ? (
+            <div className="space-y-5">
+              <div>
+                <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-950 leading-snug">
+                  {qText}
+                </h1>
+                {qHelp && <p className="text-xs sm:text-sm text-slate-500 mt-1.5">{qHelp}</p>}
+              </div>
+
+              {(currentQ.question_type === 'multiple_choice' || currentQ.question_type === 'yes_no') && (
+                <div className={`grid gap-2.5 ${currentQ.question_type === 'yes_no' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {(currentQ.options || []).map((opt: any) => {
+                    const selected = answers[currentQ.id] === opt.value;
+                    const optLabel = lang === 'hi'
+                      ? (opt.value === 'yes' ? t.yes : opt.value === 'no' ? t.no : (qHi?.options?.[opt.value] || opt.label))
+                      : opt.label;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleAnswer(currentQ.id, opt.value, true)}
+                        className={`text-left px-4 py-3 rounded-xl border text-sm transition-all flex items-center justify-between gap-3 ${
+                          selected
+                            ? 'border-[#FF6B00] bg-orange-50 text-slate-950 font-bold ring-1 ring-[#FF6B00]/25'
+                            : 'border-slate-200 hover:border-slate-400 text-slate-700 font-medium bg-white'
+                        }`}
+                      >
+                        <span>{optLabel}</span>
+                        <span className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
+                          selected ? 'border-[#FF6B00]' : 'border-slate-300'
+                        }`}>
+                          {selected && <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {currentQ.question_type === 'rating_scale' && (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-5 gap-2.5">
+                    {[1, 2, 3, 4, 5].map((num) => {
+                      const selected = answers[currentQ.id] === String(num);
+                      return (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => handleAnswer(currentQ.id, String(num), true)}
+                          className={`h-14 rounded-xl border text-lg font-bold transition-all ${
+                            selected
+                              ? 'border-[#FF6B00] bg-[#FF6B00] text-white shadow-sm'
+                              : 'border-slate-200 hover:border-[#FF6B00] text-slate-800 bg-white'
+                          }`}
+                        >
+                          {num}
+                        </button>
+                      );
+                    })}
                   </div>
+                  <p className="text-xs text-slate-500 text-center">{t.ratingHint}</p>
                 </div>
+              )}
 
-                <div className="space-y-8 py-6">
-                  {activeSection.questions.filter(isQuestionVisible).map((q: any) => (
-                    <div key={q.id} className="space-y-3">
-                      <div>
-                        <label className="text-sm font-bold text-slate-900 block">
-                          {q.question_text}
-                          {q.category_id && (
-                            <span className="ml-2 px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-[#EA580C] border border-orange-100">
-                              Industry Specific
-                            </span>
-                          )}
-                        </label>
-                        {q.help_text && <p className="text-xs text-slate-500 mt-1">{q.help_text}</p>}
-                      </div>
+              {currentQ.question_type === 'numeric' && (
+                <input
+                  type="number"
+                  min={currentQ.numeric_min ?? 0}
+                  max={currentQ.numeric_max ?? 100}
+                  value={answers[currentQ.id] || ''}
+                  onChange={(e) => handleAnswer(currentQ.id, e.target.value, false)}
+                  placeholder={`${t.numericPlaceholder} (${currentQ.numeric_min ?? 0} – ${currentQ.numeric_max ?? 100})`}
+                  className="w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-[#FF6B00] focus:outline-none"
+                />
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500 text-center">{t.noQuestions}</p>
+          )}
+        </div>
 
-                      {(q.question_type === 'multiple_choice' || q.question_type === 'yes_no') && (
-                        <div className={`grid gap-2.5 ${q.question_type === 'yes_no' ? 'grid-cols-2 max-w-sm' : 'grid-cols-1'}`}>
-                          {(q.options || []).map((opt: any) => {
-                            const selected = answers[q.id] === opt.value;
-                            return (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => setAnswers({ ...answers, [q.id]: opt.value })}
-                                className={`text-left px-4 py-3 rounded-xl border text-sm transition-colors flex items-center justify-between ${
-                                  selected
-                                    ? 'border-[#FF6B00] bg-orange-50/60 text-slate-950 font-semibold'
-                                    : 'border-slate-200 hover:border-slate-300 text-slate-700'
-                                }`}
-                              >
-                                <span>{opt.label}</span>
-                                <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                                  selected ? 'border-[#FF6B00]' : 'border-slate-300'
-                                }`}>
-                                  {selected && <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {q.question_type === 'rating_scale' && (
-                        <div className="flex flex-wrap gap-2">
-                          {[1, 2, 3, 4, 5].map((num) => {
-                            const selected = answers[q.id] === String(num);
-                            return (
-                              <button
-                                key={num}
-                                type="button"
-                                onClick={() => setAnswers({ ...answers, [q.id]: String(num) })}
-                                className={`w-12 h-12 rounded-xl border font-bold text-sm transition-colors ${
-                                  selected
-                                    ? 'border-[#FF6B00] bg-[#FF6B00] text-white'
-                                    : 'border-slate-200 hover:border-slate-400 text-slate-700'
-                                }`}
-                              >
-                                {num}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {q.question_type === 'numeric' && (
-                        <input
-                          type="number"
-                          min={q.numeric_min ?? 0}
-                          max={q.numeric_max ?? 100}
-                          value={answers[q.id] || ''}
-                          onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                          placeholder={`Enter value (${q.numeric_min ?? 0} - ${q.numeric_max ?? 100})`}
-                          className="w-full max-w-xs px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:border-[#FF6B00] focus:outline-none"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Controls */}
-                <div className="pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={currentIdx === 0}
-                      onClick={() => {
-                        const prev = Math.max(0, currentIdx - 1);
-                        handleSave(prev);
-                        setCurrentIdx(prev);
-                      }}
-                    >
-                      <ArrowLeft className="w-4 h-4" /> Previous
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleSave(currentIdx)} loading={saving}>
-                      <Save className="w-4 h-4" /> Save &amp; Resume Later
-                    </Button>
-                  </div>
-
-                  {statusMsg && <span className="text-xs font-medium text-emerald-700">{statusMsg}</span>}
-
-                  {currentIdx < sections.length - 1 ? (
-                    <Button
-                      variant="primary"
-                      size="md"
-                      onClick={() => {
-                        const next = currentIdx + 1;
-                        handleSave(next);
-                        setCurrentIdx(next);
-                      }}
-                    >
-                      Next Section <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  ) : (
-                    <Button variant="primary" size="md" loading={submitting} onClick={handleSubmit}>
-                      Complete &amp; Generate Report <CheckCircle2 className="w-4 h-4" />
-                    </Button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <p className="text-sm text-slate-500">Loading questionnaire...</p>
-            )}
+        {/* Sticky Bottom Navigation Bar */}
+        <div className="px-5 sm:px-7 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safeIdx === 0}
+              onClick={() => setQIndex((prev) => Math.max(0, prev - 1))}
+            >
+              <ArrowLeft className="w-4 h-4" /> {t.prevBtn}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => handleSave(answers, safeIdx)} loading={saving}>
+              <Save className="w-3.5 h-3.5" /> {statusMsg || t.saveBtn}
+            </Button>
+            <Link to="/dashboard" className="hidden sm:inline-block text-xs font-medium text-slate-500 hover:text-slate-800 px-2">
+              {t.exitToDashboard}
+            </Link>
           </div>
-        </main>
+
+          {!isLast ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setQIndex((prev) => Math.min(prev + 1, flatQuestions.length - 1))}
+            >
+              {t.nextBtn} <ArrowRight className="w-4 h-4" />
+            </Button>
+          ) : (
+            <Button variant="primary" size="sm" loading={submitting} onClick={handleSubmit}>
+              {t.finishBtn} <CheckCircle2 className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
