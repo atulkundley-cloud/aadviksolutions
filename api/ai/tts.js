@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     .replace(/\/[a-z0-9\-/]+/gi, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 320);
+    .slice(0, 1800);
 
   if (!text) return res.status(400).json({ error: 'Text required' });
 

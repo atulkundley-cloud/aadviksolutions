@@ -45,6 +45,38 @@ const SPEECH_LANGS = [
   { code: 'auto', label: 'Auto' },
 ];
 
+function splitSpeechChunks(text: string, maxLen = 220): string[] {
+  const clean = text
+    .replace(/[*#_`]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\/[a-z0-9\-/]+/gi, '')
+    .replace(/\n+/g, '. ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return [];
+  const sentences = clean.split(/(?<=[.!?।])\s+/).filter(Boolean);
+  const chunks: string[] = [];
+  let current = '';
+  for (const s of sentences) {
+    if (!current) {
+      current = s;
+    } else if ((current + ' ' + s).length <= maxLen) {
+      current += ' ' + s;
+    } else {
+      chunks.push(current);
+      current = s;
+    }
+  }
+  if (current) chunks.push(current);
+  // Safety split if a single sentence is extraordinarily long
+  return chunks.flatMap((c) => {
+    if (c.length <= 360) return [c];
+    const parts: string[] = [];
+    for (let i = 0; i < c.length; i += 320) parts.push(c.slice(i, i + 320));
+    return parts;
+  });
+}
+
 const timeNow = () => new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
 function detectSpeakLang(text: string, fallback: string) {
@@ -80,6 +112,7 @@ export const AadvikAiWidget: React.FC = () => {
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const playSessionRef = useRef<number>(0);
   const endRef = useRef<HTMLDivElement>(null);
 
   const SpeechRec = typeof window !== 'undefined'
@@ -118,6 +151,7 @@ export const AadvikAiWidget: React.FC = () => {
   if (!enabled) return null;
 
   const stopSpeaking = () => {
+    playSessionRef.current += 1;
     try {
       if (audioRef.current) {
         audioRef.current.pause();
@@ -150,54 +184,65 @@ export const AadvikAiWidget: React.FC = () => {
     window.speechSynthesis.speak(utter);
   };
 
-  const speakText = async (id: string, rawText: string) => {
-    stopSpeaking();
-    const clean = rawText
-      .replace(/[*#_`]/g, '')
-      .replace(/https?:\/\/\S+/g, '')
-      .replace(/\/[a-z0-9\-/]+/gi, '')
-      .replace(/\n+/g, '. ')
-      .trim();
-    if (!clean) return;
-    setSpeakingId(id);
-
-    const cached = audioCacheRef.current.get(id);
-    if (cached) {
-      const audio = new Audio(cached);
-      audioRef.current = audio;
-      audio.onended = () => setSpeakingId(null);
-      audio.onerror = () => speakBrowserFallback(id, clean);
-      await audio.play().catch(() => speakBrowserFallback(id, clean));
-      return;
-    }
-
+  const fetchChunkAudio = async (cacheKey: string, textChunk: string): Promise<{ url?: string; unconfigured?: boolean }> => {
+    const cached = audioCacheRef.current.get(cacheKey);
+    if (cached) return { url: cached };
     try {
       const r = await fetch('/api/ai/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean }),
+        body: JSON.stringify({ text: textChunk }),
       });
-      if (r.ok) {
-        const d = await r.json();
-        if (d.ok && d.audio_base64) {
-          const dataUrl = `data:${d.mime_type || 'audio/wav'};base64,${d.audio_base64}`;
-          audioCacheRef.current.set(id, dataUrl);
-          const audio = new Audio(dataUrl);
-          audioRef.current = audio;
-          audio.onended = () => setSpeakingId(null);
-          audio.onerror = () => setSpeakingId(null);
-          await audio.play();
-          return;
-        }
-      }
-      // Only fall back to browser voice if Gemini TTS is unconfigured (503) —
-      // never switch to a random different voice mid-conversation!
-      if (r.status === 503) {
-        speakBrowserFallback(id, clean);
-        return;
+      if (r.status === 503) return { unconfigured: true };
+      if (!r.ok) return {};
+      const d = await r.json();
+      if (d.ok && d.audio_base64) {
+        const dataUrl = `data:${d.mime_type || 'audio/wav'};base64,${d.audio_base64}`;
+        audioCacheRef.current.set(cacheKey, dataUrl);
+        return { url: dataUrl };
       }
     } catch {}
-    setSpeakingId(null);
+    return {};
+  };
+
+  const speakText = async (id: string, rawText: string) => {
+    stopSpeaking();
+    const chunks = splitSpeechChunks(rawText, 220);
+    if (chunks.length === 0) return;
+
+    const mySession = playSessionRef.current;
+    setSpeakingId(id);
+
+    // Kick off first chunk immediately; prefetch next chunk while current plays for gapless long replies
+    let nextPromise = fetchChunkAudio(`${id}-0`, chunks[0]);
+    for (let i = 0; i < chunks.length; i++) {
+      if (playSessionRef.current !== mySession) return;
+      const res = await nextPromise;
+      if (playSessionRef.current !== mySession) return;
+
+      if (res.unconfigured) {
+        speakBrowserFallback(id, chunks.join(' '));
+        return;
+      }
+      if (!res.url) continue;
+
+      // Prefetch the upcoming chunk in parallel while this chunk plays
+      if (i + 1 < chunks.length) {
+        nextPromise = fetchChunkAudio(`${id}-${i + 1}`, chunks[i + 1]);
+      }
+
+      await new Promise<void>((resolve) => {
+        const audio = new Audio(res.url);
+        audioRef.current = audio;
+        audio.onended = () => resolve();
+        audio.onerror = () => resolve();
+        audio.play().catch(() => resolve());
+      });
+    }
+
+    if (playSessionRef.current === mySession) {
+      setSpeakingId(null);
+    }
   };
 
   const toggleListening = () => {
