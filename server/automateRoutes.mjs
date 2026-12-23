@@ -1,6 +1,15 @@
 import crypto from 'node:crypto';
 import { db, logAudit } from './db.mjs';
 import { meterMessageEvent } from './automateDb.mjs';
+import {
+  buildInteractiveButtons,
+  buildInteractiveList,
+  buildMarkAsReadPayload,
+  buildTemplateMessage,
+  buildTextMessage,
+  parseMetaWebhookPayload,
+  sendCloudApiMessage,
+} from './whatsappCloudApi.mjs';
 
 const WEBHOOK_SECRET = process.env.BGI_WEBHOOK_SECRET || 'local_dev_mock_webhook_secret_change_in_prod';
 const META_VERIFY_TOKEN = process.env.META_WEBHOOK_VERIFY_TOKEN || 'aadvik_automate_verify_dev';
@@ -109,7 +118,7 @@ export async function handleAutomateRoutes({ pathname, method, user, readBody, s
     return sendJson(res, 403, { error: 'Webhook verification token mismatch.' });
   }
 
-  // Official Meta WhatsApp Webhook receiver (idempotent + HMAC-SHA256 signature verification)
+  // Official Meta WhatsApp Webhook receiver (supports Jasper's Market / Cloud API nested format)
   if (pathname === '/api/automate/webhooks/whatsapp' && method === 'POST') {
     const body = await readBody(req);
     if (META_APP_SECRET) {
@@ -117,8 +126,59 @@ export async function handleAutomateRoutes({ pathname, method, user, readBody, s
       const expected = 'sha256=' + crypto.createHmac('sha256', META_APP_SECRET).update(JSON.stringify(body)).digest('hex');
       if (sig !== expected) return sendJson(res, 401, { error: 'Invalid Meta webhook signature.' });
     }
-    const eventId = body.event_id || `wa_evt_${crypto.randomUUID()}`;
-    if (body.tenant_id) {
+
+    const parsed = parseMetaWebhookPayload(body);
+    const processed = [];
+
+    for (const msg of parsed.messages) {
+      const conn = db.prepare('SELECT tenant_id FROM aa_whatsapp_connections WHERE phone_number_id = ?').get(msg.phone_number_id);
+      const targetTenantId = conn?.tenant_id || body.tenant_id;
+      if (!targetTenantId) continue;
+
+      const inboundMeter = meterMessageEvent({
+        tenantId: targetTenantId,
+        webhookEventId: msg.id || `wa_in_${crypto.randomUUID()}`,
+        direction: 'inbound',
+        messageType: 'session',
+      });
+
+      let replyResult = null;
+      if (!inboundMeter.duplicate && !inboundMeter.blocked) {
+        const workflows = db.prepare('SELECT * FROM aa_workflows WHERE tenant_id = ? AND is_active = 1').all(targetTenantId);
+        const match = workflows.find((w) =>
+          String(msg.text || '').toLowerCase().includes(String(w.trigger_keyword || '').toLowerCase())
+        );
+
+        const outboundPayload = match
+          ? buildTextMessage(msg.from, match.response_text)
+          : buildInteractiveButtons(msg.from, 'Thank you for messaging! How can we help you today?', [
+              { id: 'menu_info', title: 'Services & Info' },
+              { id: 'menu_book', title: 'Book Slot' },
+              { id: 'menu_human', title: 'Talk to Team' },
+            ]);
+
+        await sendCloudApiMessage({ payload: buildMarkAsReadPayload(msg.id) }).catch(() => {});
+        replyResult = await sendCloudApiMessage({ payload: outboundPayload });
+
+        if (!replyResult.blocked) {
+          meterMessageEvent({
+            tenantId: targetTenantId,
+            webhookEventId: `out_${msg.id}`,
+            direction: 'outbound',
+            messageType: 'session',
+          });
+        }
+        if (match) {
+          db.prepare('UPDATE aa_workflows SET hit_count = hit_count + 1 WHERE id = ?').run(match.id);
+        }
+      }
+
+      processed.push({ message_id: msg.id, meter: inboundMeter, reply: replyResult });
+    }
+
+    // Legacy direct test payload compatibility
+    if (parsed.messages.length === 0 && body.tenant_id) {
+      const eventId = body.event_id || `wa_evt_${crypto.randomUUID()}`;
       const meter = meterMessageEvent({
         tenantId: body.tenant_id,
         webhookEventId: eventId,
@@ -127,7 +187,33 @@ export async function handleAutomateRoutes({ pathname, method, user, readBody, s
       });
       return sendJson(res, 200, { received: true, meter });
     }
-    return sendJson(res, 200, { received: true });
+
+    return sendJson(res, 200, { received: true, processed_count: processed.length, statuses_count: parsed.statuses.length, processed });
+  }
+
+  // Preview official Meta Cloud API JSON payload (buttons / list / template)
+  if (pathname === '/api/automate/messages/preview-payload' && method === 'POST') {
+    const b = await readBody(req);
+    const to = b.to || '9198XXXXXXXX';
+    if (b.kind === 'list') {
+      return sendJson(res, 200, {
+        payload: buildInteractiveList(to, b.header || 'Explore Menu', b.body || 'Choose an option below:', 'View Options', [
+          { title: 'Popular Options', rows: [{ id: 'opt_1', title: 'Pricing & Packages', description: 'View current rates' }, { id: 'opt_2', title: 'Book Appointment', description: 'Pick your preferred slot' }] },
+        ]),
+      });
+    }
+    if (b.kind === 'template') {
+      return sendJson(res, 200, {
+        payload: buildTemplateMessage(to, b.template_name || 'order_confirmation', 'en_IN', ['Customer', '#ORD-101', '₹999']),
+      });
+    }
+    return sendJson(res, 200, {
+      payload: buildInteractiveButtons(to, b.body || 'How can we help you today?', [
+        { id: 'btn_1', title: 'Services & Info' },
+        { id: 'btn_2', title: 'Book Slot' },
+        { id: 'btn_3', title: 'Talk to Team' },
+      ]),
+    });
   }
 
   // OTP send & verify (dev sandbox — clearly labeled!)
