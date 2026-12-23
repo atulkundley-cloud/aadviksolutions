@@ -10,7 +10,6 @@ import { Footer } from './components/layout/Footer';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ServicesPage } from './pages/ServicesPage';
-import { WhatsAppAutomationPage } from './pages/WhatsAppAutomationPage';
 import { WhatsAppDemoPage } from './pages/WhatsAppDemoPage';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { ContactPage } from './pages/ContactPage';
@@ -98,9 +97,10 @@ export const App: React.FC = () => {
               <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
               <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
               <Route path="/services" element={<PublicLayout><ServicesPage /></PublicLayout>} />
-              <Route path="/services/whatsapp-automation" element={<PublicLayout><WhatsAppAutomationPage /></PublicLayout>} />
+              <Route path="/whatsapp-automation" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
+              <Route path="/services/whatsapp-automation" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
               <Route path="/services/whatsapp-automation/demo" element={<PublicLayout><WhatsAppDemoPage /></PublicLayout>} />
-              <Route path="/whatsapp-api-automation" element={<PublicLayout><WhatsAppAutomationPage /></PublicLayout>} />
+              <Route path="/whatsapp-api-automation" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
 
               {/* Aadvik Automate Self-Service SaaS Routes */}
               <Route path="/aadvik-automate" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />

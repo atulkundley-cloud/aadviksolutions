@@ -87,7 +87,7 @@ export const AadvikAutomatePage: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
-    document.title = 'Aadvik Automate — Self-Service WhatsApp Automation Platform';
+    document.title = 'WhatsApp Automation — Aadvik Solutions';
     automateApi.getCatalog().then(setCatalog).catch(() => {});
   }, []);
 
@@ -134,7 +134,7 @@ export const AadvikAutomatePage: React.FC = () => {
           <div className="max-w-3xl space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-xs font-bold text-[#EA580C]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
-              <span>Aadvik Automate · Self-Service WhatsApp SaaS</span>
+              <span>WhatsApp Automation · Official Meta Cloud API</span>
             </div>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-slate-950 leading-[1.08]">
               Automate Conversations. <span className="text-[#FF6B00]">Capture Leads.</span> Grow Your Business.
