@@ -91,8 +91,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  async function checkAdminStatus(userId: string, _email?: string): Promise<boolean> {
-    if (!supabase) return false;
+  async function checkAdminStatus(userId: string, _email?: string): Promise<{ ok: boolean; reason?: string }> {
+    if (!supabase) return { ok: false, reason: 'Supabase client not initialized.' };
     try {
       const { data, error } = await supabase
         .from('admin_profiles')
@@ -100,24 +100,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .eq('id', userId)
         .maybeSingle();
 
-      if (!error && data) {
-        setAdminProfile(data as AdminProfile);
-        setIsAdmin(true);
-        return true;
-      }
-
       if (error) {
         console.warn('Error checking admin_profiles:', error.message);
+        setIsAdmin(false);
+        setAdminProfile(null);
+        return { ok: false, reason: `Supabase RLS/DB error: ${error.message}` };
+      }
+
+      if (data) {
+        setAdminProfile(data as AdminProfile);
+        setIsAdmin(true);
+        return { ok: true };
       }
 
       setIsAdmin(false);
       setAdminProfile(null);
-      return false;
-    } catch (err) {
+      return { ok: false };
+    } catch (err: any) {
       console.warn('Exception checking admin_profiles:', err);
       setIsAdmin(false);
       setAdminProfile(null);
-      return false;
+      return { ok: false, reason: err?.message || 'Unexpected error checking admin_profiles.' };
     }
   }
 
@@ -129,13 +132,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (error) throw error;
         if (data.user) {
           setUser(data.user);
-          const ok = await checkAdminStatus(data.user.id, data.user.email);
-          if (!ok) {
+          const status = await checkAdminStatus(data.user.id, data.user.email);
+          if (!status.ok) {
             await supabase.auth.signOut();
             setUser(null);
             return {
               success: false,
-              error: `Login verified, lekin "${data.user.email}" abhi public.admin_profiles table mein superadmin nahi hai. Supabase SQL Editor mein admin_profiles insert query run karke dubara login karein.`,
+              error:
+                status.reason ||
+                `Login verified, lekin "${data.user.email}" abhi public.admin_profiles table mein superadmin nahi hai.`,
             };
           }
           return { success: true };
