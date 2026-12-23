@@ -27,7 +27,7 @@ async function callGemini({ model, systemInstructions, kbContext, history, userM
     return { configured: false, text: null };
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || 'gemini-3.8-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || 'gemini-flash-lite-latest')}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const contents = [
     ...(history || []).slice(-8).map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
@@ -42,9 +42,9 @@ async function callGemini({ model, systemInstructions, kbContext, history, userM
     },
     contents,
     generationConfig: {
-      temperature: 0.55,
-      maxOutputTokens: 200,
-      thinkingConfig: { thinkingBudget: 0 },
+      temperature: 0.65,
+      maxOutputTokens: 240,
+      topP: 0.9,
     },
   };
 

@@ -104,7 +104,7 @@ async function callGeminiModel(model, apiKey, kbText, history, message) {
   contents.push({ role: 'user', parts: [{ text: message }] });
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4500);
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -114,10 +114,9 @@ async function callGeminiModel(model, apiKey, kbText, history, message) {
         system_instruction: { parts: [{ text: `${HUMAN_CONSULTANT_PROMPT}\n\nVERIFIED AADVIK FACTS:\n${kbText}` }] },
         contents,
         generationConfig: {
-          temperature: 0.55,
-          maxOutputTokens: 200,
-          topP: 0.85,
-          thinkingConfig: { thinkingBudget: 0 },
+          temperature: 0.65,
+          maxOutputTokens: 240,
+          topP: 0.9,
         },
       }),
     });
@@ -156,20 +155,25 @@ export default async function handler(req, res) {
   const kbText = VERIFIED_KB.map((k) => `[${k.title}] ${k.text}`).join('\n');
   const apiKey = process.env.GEMINI_API_KEY || '';
   if (apiKey) {
-    try {
-      const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-      const result = await callGeminiModel(model, apiKey, kbText, history, message);
-      if (result.ok) {
-        return res.status(200).json({
-          conversation_id: body.conversation_id || `vc-${Date.now()}`,
-          reply: result.text,
-          provider_mode: 'gemini_live',
-          gemini_configured: true,
-          model_used: model,
-          sources: [topKb.title],
-        });
-      }
-    } catch {}
+    const candidates = [
+      process.env.GEMINI_MODEL || 'gemini-flash-lite-latest',
+      'gemini-3.5-flash-lite',
+    ].filter((v, i, arr) => v && arr.indexOf(v) === i);
+    for (const model of candidates) {
+      try {
+        const result = await callGeminiModel(model, apiKey, kbText, history, message);
+        if (result.ok) {
+          return res.status(200).json({
+            conversation_id: body.conversation_id || `vc-${Date.now()}`,
+            reply: result.text,
+            provider_mode: 'gemini_live',
+            gemini_configured: true,
+            model_used: model,
+            sources: [topKb.title],
+          });
+        }
+      } catch {}
+    }
   }
 
   return res.status(200).json({
