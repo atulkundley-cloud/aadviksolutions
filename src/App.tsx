@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
 import { AuthProvider } from './context/AuthContext';
@@ -50,6 +50,9 @@ import { MyAccountPage } from './pages/wb/MyAccountPage';
 import { PublishedSitePage } from './pages/wb/PublishedSitePage';
 import { WebsiteAdminPage } from './pages/wb/WebsiteAdminPage';
 import { getTenantSubdomainFromHost } from './lib/wbTemplates';
+import { AadvikAiAdminPage } from './pages/admin/AadvikAiAdminPage';
+
+const AadvikAiWidget = lazy(() => import('./components/ai/AadvikAiWidget'));
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -65,6 +68,9 @@ const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
+      <Suspense fallback={null}>
+        <AadvikAiWidget />
+      </Suspense>
     </div>
   );
 };
@@ -108,6 +114,7 @@ export const App: React.FC = () => {
               <Route path="/get-your-website/admin" element={<PublicLayout><WebsiteAdminPage /></PublicLayout>} />
               <Route path="/my-account" element={<PublicLayout><MyAccountPage /></PublicLayout>} />
               <Route path="/site/:subdomain" element={<PublishedSitePage />} />
+              <Route path="/aadvik-ai/admin" element={<PublicLayout><AadvikAiAdminPage /></PublicLayout>} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
 

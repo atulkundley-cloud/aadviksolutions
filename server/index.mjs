@@ -7,11 +7,14 @@ import { initAutomateSchema } from './automateDb.mjs';
 import { handleAutomateRoutes } from './automateRoutes.mjs';
 import { initWebsiteBuilderSchema } from './websiteBuilderDb.mjs';
 import { handleWebsiteBuilderRoutes } from './websiteBuilderRoutes.mjs';
+import { initAadvikAiSchema } from './aadvikAiDb.mjs';
+import { handleAadvikAiRoutes } from './aadvikAiRoutes.mjs';
 
 initSchema();
 seedIfEmpty();
 initAutomateSchema();
 initWebsiteBuilderSchema();
+initAadvikAiSchema();
 
 const PORT = Number(process.env.BGI_SERVER_PORT || 3001);
 const WEBHOOK_SECRET = process.env.BGI_WEBHOOK_SECRET || 'local_dev_mock_webhook_secret_change_in_prod';
@@ -319,6 +322,13 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/api/wb/')) {
       const maybeUser = getAuthUser(req);
       await handleWebsiteBuilderRoutes({ pathname, method, user: maybeUser, readBody, sendJson, res, url, req });
+      return;
+    }
+
+    // Aadvik AI Intelligent Assistant routes
+    if (pathname.startsWith('/api/ai/')) {
+      const maybeUser = getAuthUser(req);
+      await handleAadvikAiRoutes({ pathname, method, user: maybeUser, readBody, sendJson, res, req });
       return;
     }
 
