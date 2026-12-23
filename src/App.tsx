@@ -10,6 +10,7 @@ import { Footer } from './components/layout/Footer';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ServicesPage } from './pages/ServicesPage';
+import { WhatsAppAutomationPage } from './pages/WhatsAppAutomationPage';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { ContactPage } from './pages/ContactPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -65,6 +66,8 @@ export const App: React.FC = () => {
               <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
               <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
               <Route path="/services" element={<PublicLayout><ServicesPage /></PublicLayout>} />
+              <Route path="/services/whatsapp-automation" element={<PublicLayout><WhatsAppAutomationPage /></PublicLayout>} />
+              <Route path="/whatsapp-api-automation" element={<PublicLayout><WhatsAppAutomationPage /></PublicLayout>} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
 
