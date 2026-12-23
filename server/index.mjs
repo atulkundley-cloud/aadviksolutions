@@ -5,10 +5,13 @@ import { seedIfEmpty } from './seed.mjs';
 import { computeAssessmentResult, scoreAnswerValue } from './engine.mjs';
 import { initAutomateSchema } from './automateDb.mjs';
 import { handleAutomateRoutes } from './automateRoutes.mjs';
+import { initWebsiteBuilderSchema } from './websiteBuilderDb.mjs';
+import { handleWebsiteBuilderRoutes } from './websiteBuilderRoutes.mjs';
 
 initSchema();
 seedIfEmpty();
 initAutomateSchema();
+initWebsiteBuilderSchema();
 
 const PORT = Number(process.env.BGI_SERVER_PORT || 3001);
 const WEBHOOK_SECRET = process.env.BGI_WEBHOOK_SECRET || 'local_dev_mock_webhook_secret_change_in_prod';
@@ -309,6 +312,13 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/api/automate/')) {
       const maybeUser = getAuthUser(req);
       await handleAutomateRoutes({ pathname, method, user: maybeUser, readBody, sendJson, res, url, req });
+      return;
+    }
+
+    // Get Your Website Multi-Tenant Builder routes
+    if (pathname.startsWith('/api/wb/')) {
+      const maybeUser = getAuthUser(req);
+      await handleWebsiteBuilderRoutes({ pathname, method, user: maybeUser, readBody, sendJson, res, url, req });
       return;
     }
 

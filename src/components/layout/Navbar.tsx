@@ -109,6 +109,12 @@ export const Navbar: React.FC = () => {
                       >
                         Aadvik Automate (Free Trial)
                       </Link>
+                      <Link
+                        to="/get-your-website"
+                        className="block px-3.5 py-2.5 rounded-lg text-sm font-semibold text-slate-900 hover:bg-orange-50 hover:text-[#EA580C]"
+                      >
+                        Get Your Website
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -226,6 +232,16 @@ export const Navbar: React.FC = () => {
                         }`}
                       >
                         Aadvik Automate (Free Trial)
+                      </Link>
+                      <Link
+                        to="/get-your-website"
+                        className={`ml-4 px-4 py-2 text-sm font-semibold rounded-xl transition-colors ${
+                          location.pathname.startsWith('/get-your-website')
+                            ? 'bg-orange-50 text-[#EA580C]'
+                            : 'text-slate-700 hover:text-[#EA580C] hover:bg-slate-50'
+                        }`}
+                      >
+                        Get Your Website
                       </Link>
                     </>
                   )}

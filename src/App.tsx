@@ -43,6 +43,14 @@ import { AutomateOnboardingPage } from './pages/automate/AutomateOnboardingPage'
 import { AutomateDashboardPage } from './pages/automate/AutomateDashboardPage';
 import { AutomateAdminPage } from './pages/automate/AutomateAdminPage';
 
+// Get Your Website Multi-Tenant Builder
+import { GetYourWebsitePage } from './pages/wb/GetYourWebsitePage';
+import { WebsiteBuilderWizard } from './pages/wb/WebsiteBuilderWizard';
+import { MyAccountPage } from './pages/wb/MyAccountPage';
+import { PublishedSitePage } from './pages/wb/PublishedSitePage';
+import { WebsiteAdminPage } from './pages/wb/WebsiteAdminPage';
+import { getTenantSubdomainFromHost } from './lib/wbTemplates';
+
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -62,6 +70,17 @@ const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 };
 
 export const App: React.FC = () => {
+  // Application-level wildcard subdomain tenant resolution (businessname.aadvik.solutions)
+  // Never exposes dashboard or admin routes on customer subdomains.
+  const tenantSubdomain = getTenantSubdomainFromHost(window.location.hostname);
+  if (tenantSubdomain) {
+    return (
+      <Router>
+        <PublishedSitePage forcedSubdomain={tenantSubdomain} />
+      </Router>
+    );
+  }
+
   return (
     <AuthProvider>
       <BgiAuthProvider>
@@ -82,6 +101,13 @@ export const App: React.FC = () => {
               <Route path="/aadvik-automate/onboarding" element={<PublicLayout><AutomateOnboardingPage /></PublicLayout>} />
               <Route path="/aadvik-automate/dashboard" element={<PublicLayout><AutomateDashboardPage /></PublicLayout>} />
               <Route path="/aadvik-automate/admin" element={<PublicLayout><AutomateAdminPage /></PublicLayout>} />
+
+              {/* Get Your Website Multi-Tenant Builder Routes */}
+              <Route path="/get-your-website" element={<PublicLayout><GetYourWebsitePage /></PublicLayout>} />
+              <Route path="/get-your-website/builder" element={<PublicLayout><WebsiteBuilderWizard /></PublicLayout>} />
+              <Route path="/get-your-website/admin" element={<PublicLayout><WebsiteAdminPage /></PublicLayout>} />
+              <Route path="/my-account" element={<PublicLayout><MyAccountPage /></PublicLayout>} />
+              <Route path="/site/:subdomain" element={<PublishedSitePage />} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
 
