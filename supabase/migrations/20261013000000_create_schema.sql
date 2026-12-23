@@ -33,23 +33,36 @@ AS $$
   );
 $$;
 
--- RLS for admin_profiles
-CREATE POLICY "Admins can view all admin profiles"
+CREATE OR REPLACE FUNCTION public.is_superadmin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.admin_profiles
+    WHERE id = auth.uid()
+    AND role = 'superadmin'
+  );
+$$;
+
+-- RLS for admin_profiles (non-recursive using SECURITY DEFINER helpers)
+DROP POLICY IF EXISTS "Admins can view all admin profiles" ON public.admin_profiles;
+DROP POLICY IF EXISTS "Users can view own admin profile" ON public.admin_profiles;
+CREATE POLICY "Users can view own admin profile"
     ON public.admin_profiles
     FOR SELECT
     TO authenticated
-    USING (public.is_admin() OR auth.uid() = id);
+    USING (auth.uid() = id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Superadmins can manage admin profiles" ON public.admin_profiles;
 CREATE POLICY "Superadmins can manage admin profiles"
     ON public.admin_profiles
     FOR ALL
     TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.admin_profiles
-            WHERE id = auth.uid() AND role = 'superadmin'
-        )
-    );
+    USING (public.is_superadmin())
+    WITH CHECK (public.is_superadmin());
 
 -- 3. SITE SETTINGS (Singleton configuration row)
 CREATE TABLE IF NOT EXISTS public.site_settings (
