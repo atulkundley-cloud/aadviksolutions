@@ -62,7 +62,7 @@ export const AdminLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#060A14] text-slate-100 flex flex-col md:flex-row">
+    <div className="admin-dark min-h-screen bg-[#060A14] text-slate-100 flex flex-col md:flex-row">
       {/* Mobile Top Header */}
       <div className="md:hidden flex items-center justify-between p-4 bg-[#0A101F] border-b border-white/10 sticky top-0 z-30">
         <div className="flex items-center gap-2.5">
@@ -136,6 +136,26 @@ export const AdminLayout: React.FC = () => {
                 </Link>
               );
             })}
+
+            <div className="pt-4 mt-3 border-t border-white/10">
+              <p className="px-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Platform Consoles
+              </p>
+              {[
+                { label: 'BGI Consulting Admin', path: '/bgi-admin' },
+                { label: 'Aadvik Automate Admin', path: '/aadvik-automate/admin' },
+                { label: 'Website Builder Admin', path: '/get-your-website/admin' },
+                { label: 'Aadvik AI Admin', path: '/aadvik-ai/admin' },
+              ].map((p) => (
+                <Link
+                  key={p.path}
+                  to={p.path}
+                  className="block px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+                >
+                  {p.label}
+                </Link>
+              ))}
+            </div>
           </nav>
         </div>
 

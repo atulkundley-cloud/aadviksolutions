@@ -46,7 +46,7 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#060A14] flex items-center justify-center p-4 relative bg-grid-pattern">
+    <div className="admin-dark min-h-screen bg-[#060A14] flex items-center justify-center p-4 relative bg-grid-pattern">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#FF6B00]/10 rounded-full blur-[120px] pointer-events-none" />
 
       <div className="max-w-md w-full relative z-10">
