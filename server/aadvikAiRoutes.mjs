@@ -43,7 +43,7 @@ async function callGemini({ model, systemInstructions, kbContext, history, userM
     contents,
     generationConfig: {
       temperature: 0.65,
-      maxOutputTokens: 240,
+      maxOutputTokens: 900,
       topP: 0.9,
     },
   };

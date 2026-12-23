@@ -116,7 +116,7 @@ async function callGeminiModel(model, apiKey, kbText, history, message) {
         contents,
         generationConfig: {
           temperature: 0.65,
-          maxOutputTokens: 240,
+          maxOutputTokens: 900,
           topP: 0.9,
         },
       }),
