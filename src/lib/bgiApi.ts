@@ -7,6 +7,7 @@
  */
 
 import { BGI_FALLBACK_CATALOG } from './bgiFallbackCatalog';
+import { handleFallbackRequest } from './bgiLocalFallback';
 
 const TOKEN_KEY = 'aadvik_bgi_token';
 
@@ -29,11 +30,25 @@ async function request<T = any>(path: string, options: RequestInit = {}): Promis
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let res: Response | null = null;
+  try {
+    res = await fetch(path, {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch {
+    const parsedBody = options.body ? JSON.parse(String(options.body)) : {};
+    return (await handleFallbackRequest(path, options.method || 'GET', parsedBody)) as T;
+  }
+
+  // On static hosts (e.g., Vercel preview without /api backend), /api/* returns 404 or HTML.
+  const contentType = res.headers.get('content-type') || '';
+  if (res.status === 404 || (!res.ok && !contentType.includes('application/json'))) {
+    const parsedBody = options.body ? JSON.parse(String(options.body)) : {};
+    return (await handleFallbackRequest(path, options.method || 'GET', parsedBody)) as T;
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
