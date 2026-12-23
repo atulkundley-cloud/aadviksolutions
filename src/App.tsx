@@ -1,0 +1,106 @@
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { SiteProvider } from './context/SiteContext';
+import { AuthProvider } from './context/AuthContext';
+import { BgiAuthProvider } from './context/BgiAuthContext';
+import { Navbar } from './components/layout/Navbar';
+import { Footer } from './components/layout/Footer';
+
+// Existing Public Pages (Preserved)
+import { HomePage } from './pages/HomePage';
+import { AboutPage } from './pages/AboutPage';
+import { ServicesPage } from './pages/ServicesPage';
+import { PortfolioPage } from './pages/PortfolioPage';
+import { ContactPage } from './pages/ContactPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
+// Existing Admin Pages (Preserved)
+import { AdminLayout } from './pages/admin/AdminLayout';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { AdminSettings } from './pages/admin/AdminSettings';
+import { AdminServices } from './pages/admin/AdminServices';
+import { AdminProjects } from './pages/admin/AdminProjects';
+import { AdminTestimonials } from './pages/admin/AdminTestimonials';
+import { AdminEnquiries } from './pages/admin/AdminEnquiries';
+
+// New Business Consulting & Growth Intelligence Module
+import { BusinessConsultingPage } from './pages/bgi/BusinessConsultingPage';
+import { ProductsPage } from './pages/bgi/ProductsPage';
+import { BgiAuthPage } from './pages/bgi/BgiAuthPage';
+import { AssessmentPage } from './pages/bgi/AssessmentPage';
+import { ReportPage } from './pages/bgi/ReportPage';
+import { CheckoutPage } from './pages/bgi/CheckoutPage';
+import { CustomerDashboardPage } from './pages/bgi/CustomerDashboardPage';
+import { ConsultantDashboardPage } from './pages/bgi/ConsultantDashboardPage';
+import { BgiAdminPage } from './pages/bgi/BgiAdminPage';
+
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+};
+
+const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  return (
+    <div className="flex flex-col min-h-screen bg-[#FAFAFA] text-slate-900">
+      <Navbar />
+      <main className="flex-1">{children}</main>
+      <Footer />
+    </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <BgiAuthProvider>
+        <SiteProvider>
+          <Router>
+            <ScrollToTop />
+            <Routes>
+              {/* Existing Public Routes */}
+              <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
+              <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
+              <Route path="/services" element={<PublicLayout><ServicesPage /></PublicLayout>} />
+              <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
+              <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
+
+              {/* Business Consulting & Growth Intelligence Routes */}
+              <Route path="/business-consulting" element={<PublicLayout><BusinessConsultingPage /></PublicLayout>} />
+              <Route path="/business-consulting/products" element={<PublicLayout><ProductsPage /></PublicLayout>} />
+              <Route path="/business-consulting/login" element={<PublicLayout><BgiAuthPage mode="login" /></PublicLayout>} />
+              <Route path="/business-consulting/register" element={<PublicLayout><BgiAuthPage mode="register" /></PublicLayout>} />
+              <Route path="/business-consulting/assessment" element={<PublicLayout><AssessmentPage /></PublicLayout>} />
+              <Route path="/business-consulting/reports/:id" element={<PublicLayout><ReportPage /></PublicLayout>} />
+              <Route path="/business-consulting/checkout" element={<PublicLayout><CheckoutPage /></PublicLayout>} />
+              <Route path="/dashboard" element={<PublicLayout><CustomerDashboardPage /></PublicLayout>} />
+              <Route path="/consultant" element={<PublicLayout><ConsultantDashboardPage /></PublicLayout>} />
+              <Route path="/bgi-admin" element={<PublicLayout><BgiAdminPage /></PublicLayout>} />
+
+              {/* Existing Admin Authentication */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+
+              {/* Existing Admin Console Protected Routes */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboard />} />
+                <Route path="settings" element={<AdminSettings />} />
+                <Route path="services" element={<AdminServices />} />
+                <Route path="projects" element={<AdminProjects />} />
+                <Route path="testimonials" element={<AdminTestimonials />} />
+                <Route path="enquiries" element={<AdminEnquiries />} />
+              </Route>
+
+              {/* 404 Catch-All */}
+              <Route path="*" element={<PublicLayout><NotFoundPage /></PublicLayout>} />
+            </Routes>
+          </Router>
+        </SiteProvider>
+      </BgiAuthProvider>
+    </AuthProvider>
+  );
+};
+
+export default App;
