@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { ArrowRight, Lock, ShieldCheck, Building2, UserCheck } from 'lucide-react';
+import { ArrowRight, Lock, ShieldCheck, Building2 } from 'lucide-react';
 import { useBgiAuth } from '../../context/BgiAuthContext';
 import { bgiApi } from '../../lib/bgiApi';
 import { BGI_FALLBACK_CATALOG } from '../../lib/bgiFallbackCatalog';
@@ -67,17 +67,13 @@ export const BgiAuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) 
     }
   };
 
-  const quickFill = (email: string, password: string) => {
-    setLoginForm({ email, password });
-  };
-
   return (
     <div className="min-h-screen bg-[#FAFAFA] pt-28 pb-20 px-4">
       <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left brand / info column */}
         <div className="lg:col-span-5 space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-xs font-semibold text-[#EA580C]">
-            <ShieldCheck className="w-3.5 h-3.5" /> Local Development Auth (SQLite)
+            <ShieldCheck className="w-3.5 h-3.5" /> Aadvik Growth Portal
           </div>
           <h1 className="font-display text-3xl font-bold text-slate-950">
             {mode === 'login' ? 'Sign in to Aadvik Growth Portal' : 'Register Your Business'}
@@ -86,37 +82,9 @@ export const BgiAuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) 
             Access your Business Health Assessment, downloadable reports, 30/60/90-day improvement roadmap, consultation bookings, and SaaS recommendations.
           </p>
 
-          {mode === 'login' && (
-            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-[#FF6B00]" /> Local Demo Accounts (Click to Fill)
-              </p>
-              <div className="space-y-2 text-xs">
-                {[
-                  ['Customer (Demo Retail)', 'demo@retailbusiness.in', 'Demo@123'],
-                  ['Lead Consultant', 'consultant@aadvik.solutions', 'Consultant@123'],
-                  ['Administrator', 'admin@aadvik.solutions', 'Admin@123'],
-                ].map(([label, em, pw]) => (
-                  <button
-                    key={em}
-                    type="button"
-                    onClick={() => quickFill(em, pw)}
-                    className="w-full text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-[#FF6B00] hover:bg-orange-50/40 transition-colors flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="font-bold text-slate-900 block">{label}</span>
-                      <span className="text-slate-500">{em}</span>
-                    </div>
-                    <span className="text-[11px] font-semibold text-[#EA580C]">Use</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div className="text-xs text-slate-500 flex items-start gap-2">
             <Lock className="w-4 h-4 shrink-0 text-slate-400 mt-0.5" />
-            <span>Passwords are hashed locally using scrypt with random salts. Production Supabase auth is not connected in local dev mode.</span>
+            <span>Create your account or sign in to access your private Business Health Assessment and reports.</span>
           </div>
         </div>
 

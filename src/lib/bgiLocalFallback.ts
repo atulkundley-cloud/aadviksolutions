@@ -7,7 +7,7 @@
  */
 import { BGI_FALLBACK_CATALOG } from './bgiFallbackCatalog';
 
-const STORE_KEY = 'aadvik_bgi_preview_store_v1';
+const STORE_KEY = 'aadvik_bgi_preview_store_v2';
 const SESSION_KEY = 'aadvik_bgi_preview_user_v1';
 
 const CORE_QUESTIONS: any[] = [
@@ -110,9 +110,8 @@ function readStore() {
   } catch {}
   return {
     users: [
-      { id: 'usr-demo', email: 'demo@retailbusiness.in', password: 'Demo@123', full_name: 'Suresh Patel', phone: '+91 98261 44556', role: 'customer', is_demo: 1 },
-      { id: 'usr-consultant', email: 'consultant@aadvik.solutions', password: 'Consultant@123', full_name: 'Rohan Mehta (Lead Consultant)', phone: '+91 98261 00112', role: 'consultant', is_demo: 1 },
-      { id: 'usr-admin', email: 'admin@aadvik.solutions', password: 'Admin@123', full_name: 'Aadvik Admin', phone: '+91 75664 45566', role: 'admin', is_demo: 1 },
+      { id: 'usr-consultant', email: 'consultant@aadvik.solutions', password: 'Consultant@123', full_name: 'Rohan Mehta (Lead Consultant)', phone: '+91 98261 00112', role: 'consultant', is_demo: 0 },
+      { id: 'usr-admin', email: 'admin@aadvik.solutions', password: 'Admin@123', full_name: 'Aadvik Admin', phone: '+91 75664 45566', role: 'admin', is_demo: 0 },
     ],
     profiles: {},
     submissions: [],
