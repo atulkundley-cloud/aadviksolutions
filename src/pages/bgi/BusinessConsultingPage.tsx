@@ -473,6 +473,35 @@ export const BusinessConsultingPage: React.FC = () => {
           ))}
         </div>
 
+        {/* Powered By Partners */}
+        <div className="mt-14 pt-8 border-t border-slate-200 flex flex-col items-center gap-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+            Powered by Lakshya Studios and Lionoardigital
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-8">
+            <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#071426] border border-slate-200 shadow-sm">
+              <img
+                src="/partners/lakshya-studios.jpg"
+                alt="Lakshya Studios"
+                className="h-9 sm:h-10 w-auto object-contain rounded"
+              />
+            </div>
+
+            <span className="text-slate-300 text-lg font-light select-none">&amp;</span>
+
+            <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 shadow-sm">
+              <img
+                src="/partners/lionoardigital.jpg"
+                alt="Lionoardigital"
+                className="h-9 w-9 sm:h-10 sm:w-10 object-cover rounded-full"
+              />
+              <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
+                Lionoardigital
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-500">
           <ShieldCheck className="w-4 h-4 text-slate-400" />
           <span>Local Development Preview — No live database or payment gateways connected.</span>
