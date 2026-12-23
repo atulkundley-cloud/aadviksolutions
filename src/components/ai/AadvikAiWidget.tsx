@@ -79,6 +79,7 @@ export const AadvikAiWidget: React.FC = () => {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Map<string, string>>(new Map());
   const endRef = useRef<HTMLDivElement>(null);
 
   const SpeechRec = typeof window !== 'undefined'
@@ -151,9 +152,25 @@ export const AadvikAiWidget: React.FC = () => {
 
   const speakText = async (id: string, rawText: string) => {
     stopSpeaking();
-    const clean = rawText.replace(/[*#_`]/g, '').replace(/\n+/g, '. ').trim();
+    const clean = rawText
+      .replace(/[*#_`]/g, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/\/[a-z0-9\-/]+/gi, '')
+      .replace(/\n+/g, '. ')
+      .trim();
     if (!clean) return;
     setSpeakingId(id);
+
+    const cached = audioCacheRef.current.get(id);
+    if (cached) {
+      const audio = new Audio(cached);
+      audioRef.current = audio;
+      audio.onended = () => setSpeakingId(null);
+      audio.onerror = () => speakBrowserFallback(id, clean);
+      await audio.play().catch(() => speakBrowserFallback(id, clean));
+      return;
+    }
+
     try {
       const r = await fetch('/api/ai/tts', {
         method: 'POST',
@@ -163,7 +180,9 @@ export const AadvikAiWidget: React.FC = () => {
       if (r.ok) {
         const d = await r.json();
         if (d.ok && d.audio_base64) {
-          const audio = new Audio(`data:${d.mime_type || 'audio/wav'};base64,${d.audio_base64}`);
+          const dataUrl = `data:${d.mime_type || 'audio/wav'};base64,${d.audio_base64}`;
+          audioCacheRef.current.set(id, dataUrl);
+          const audio = new Audio(dataUrl);
           audioRef.current = audio;
           audio.onended = () => setSpeakingId(null);
           audio.onerror = () => speakBrowserFallback(id, clean);
