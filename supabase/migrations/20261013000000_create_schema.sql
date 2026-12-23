@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
     address TEXT NOT NULL DEFAULT 'Professor Colony, Patel Para, Raipur, CG',
     whatsapp_number TEXT NOT NULL DEFAULT '917566445566',
     logo_url TEXT DEFAULT '/logo.png',
-    instagram_url TEXT DEFAULT 'https://instagram.com/aadviksolutions',
+    instagram_url TEXT DEFAULT 'https://www.instagram.com/aadvik_solutions_raipur/',
     facebook_url TEXT DEFAULT 'https://facebook.com/aadviksolutions',
     youtube_url TEXT DEFAULT 'https://youtube.com/@aadviksolutions',
     linkedin_url TEXT DEFAULT 'https://linkedin.com/company/aadviksolutions',

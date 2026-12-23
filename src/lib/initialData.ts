@@ -13,7 +13,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   address: 'Professor Colony, Patel Para, Raipur, CG',
   whatsapp_number: '917566445566',
   logo_url: '/logo.png',
-  instagram_url: 'https://instagram.com/aadviksolutions',
+  instagram_url: 'https://www.instagram.com/aadvik_solutions_raipur/',
   facebook_url: 'https://facebook.com/aadviksolutions',
   youtube_url: 'https://youtube.com/@aadviksolutions',
   linkedin_url: 'https://linkedin.com/company/aadviksolutions',

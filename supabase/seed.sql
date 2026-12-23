@@ -37,7 +37,7 @@ INSERT INTO public.site_settings (
     'Professor Colony, Patel Para, Raipur, CG',
     '917566445566',
     '/logo.png',
-    'https://instagram.com/aadviksolutions',
+    'https://www.instagram.com/aadvik_solutions_raipur/',
     'https://facebook.com/aadviksolutions',
     'https://youtube.com/@aadviksolutions',
     'https://linkedin.com/company/aadviksolutions',
