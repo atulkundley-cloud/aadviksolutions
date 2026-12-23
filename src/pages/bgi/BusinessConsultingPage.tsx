@@ -478,24 +478,24 @@ export const BusinessConsultingPage: React.FC = () => {
           <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
             Powered by Lakshya Studios and Lionoardigital
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-8">
-            <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#071426] border border-slate-200 shadow-sm">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <div className="w-56 h-16 flex items-center justify-center px-4 rounded-xl bg-[#071426] border border-slate-200 shadow-sm">
               <img
                 src="/partners/lakshya-studios.jpg"
                 alt="Lakshya Studios"
-                className="h-9 sm:h-10 w-auto object-contain rounded"
+                className="h-12 w-auto max-w-full object-contain rounded"
               />
             </div>
 
             <span className="text-slate-300 text-lg font-light select-none">&amp;</span>
 
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 shadow-sm">
+            <div className="w-56 h-16 flex items-center justify-center gap-2.5 px-4 rounded-xl bg-white border border-slate-200 shadow-sm">
               <img
                 src="/partners/lionoardigital.jpg"
                 alt="Lionoardigital"
-                className="h-9 w-9 sm:h-10 sm:w-10 object-cover rounded-full"
+                className="h-10 w-10 object-cover rounded-full shrink-0"
               />
-              <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
+              <span className="text-base font-bold tracking-tight text-slate-900">
                 Lionoardigital
               </span>
             </div>
