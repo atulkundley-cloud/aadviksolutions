@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { db, logAudit } from './db.mjs';
 import { retrieveKnowledge } from './aadvikAiDb.mjs';
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const getGeminiKey = () => process.env.GEMINI_API_KEY || '';
 const rateBuckets = new Map();
 
 function checkRateLimit(key, maxPerMin = 20) {
@@ -22,11 +22,12 @@ function checkRateLimit(key, maxPerMin = 20) {
  * Returns honest unconfigured state if GEMINI_API_KEY is absent.
  */
 async function callGemini({ model, systemInstructions, kbContext, history, userMessage }) {
-  if (!GEMINI_API_KEY) {
+  const apiKey = getGeminiKey();
+  if (!apiKey) {
     return { configured: false, text: null };
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || 'gemini-2.0-flash')}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || 'gemini-3.8-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const contents = [
     ...(history || []).slice(-8).map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
@@ -104,8 +105,8 @@ export async function handleAadvikAiRoutes({ pathname, method, user, readBody, s
     const s = db.prepare("SELECT enabled, model_name, rate_limit_per_min FROM ai_settings WHERE id = 'global'").get();
     return sendJson(res, 200, {
       enabled: Boolean(s?.enabled),
-      model_name: s?.model_name || 'gemini-2.0-flash',
-      gemini_configured: Boolean(GEMINI_API_KEY),
+      model_name: s?.model_name || 'gemini-3.8-flash',
+      gemini_configured: Boolean(getGeminiKey()),
     });
   }
 
@@ -181,7 +182,7 @@ export async function handleAadvikAiRoutes({ pathname, method, user, readBody, s
       conversation_id: convId,
       reply: replyText,
       provider_mode: providerMode,
-      gemini_configured: Boolean(GEMINI_API_KEY),
+      gemini_configured: Boolean(getGeminiKey()),
       action_used: actionUsed,
       action_data: actionData,
       sources: relevantKb.map((k) => k.title),
@@ -228,7 +229,7 @@ export async function handleAadvikAiRoutes({ pathname, method, user, readBody, s
         total_conversations: db.prepare('SELECT COUNT(*) as c FROM ai_conversations').get().c,
         total_messages: db.prepare('SELECT COUNT(*) as c FROM ai_messages').get().c,
         human_escalations: db.prepare('SELECT COUNT(*) as c FROM ai_escalations').get().c,
-        gemini_configured: Boolean(GEMINI_API_KEY),
+        gemini_configured: Boolean(getGeminiKey()),
       };
       return sendJson(res, 200, { settings, kb, escalations, stats });
     }
@@ -236,7 +237,7 @@ export async function handleAadvikAiRoutes({ pathname, method, user, readBody, s
     if (pathname === '/api/ai/admin/settings' && method === 'PUT') {
       const b = await readBody(req);
       db.prepare("UPDATE ai_settings SET enabled = ?, model_name = ?, system_instructions = ?, rate_limit_per_min = ?, updated_at = datetime('now') WHERE id = 'global'")
-        .run(b.enabled ? 1 : 0, String(b.model_name || 'gemini-2.0-flash'), String(b.system_instructions || ''), Math.max(5, Number(b.rate_limit_per_min) || 20));
+        .run(b.enabled ? 1 : 0, String(b.model_name || 'gemini-3.8-flash'), String(b.system_instructions || ''), Math.max(5, Number(b.rate_limit_per_min) || 20));
       logAudit(user, 'ai_update_settings', 'ai_settings', 'global', { model_name: b.model_name });
       return sendJson(res, 200, { success: true });
     }

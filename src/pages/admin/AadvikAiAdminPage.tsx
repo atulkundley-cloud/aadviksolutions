@@ -82,9 +82,10 @@ export const AadvikAiAdminPage: React.FC = () => {
             </label>
             <div>
               <label className="block font-semibold text-slate-600 mb-1">Gemini Model</label>
-              <select value={form.model_name || 'gemini-2.0-flash'} onChange={(e) => setForm({ ...form, model_name: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white">
-                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-                <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+              <select value={form.model_name || 'gemini-3.8-flash'} onChange={(e) => setForm({ ...form, model_name: e.target.value })} className="w-full px-3 py-2 border rounded-lg bg-white">
+                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro</option>
               </select>
             </div>
             <div>

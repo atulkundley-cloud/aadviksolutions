@@ -1,5 +1,13 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Load local env file (gitignored) without extra dependencies
+const localEnvPath = path.resolve(process.cwd(), '.env.local');
+if (fs.existsSync(localEnvPath) && typeof process.loadEnvFile === 'function') {
+  try { process.loadEnvFile(localEnvPath); } catch {}
+}
 import { db, initSchema, hashPassword, verifyPassword, createNotification, logAudit } from './db.mjs';
 import { seedIfEmpty } from './seed.mjs';
 import { computeAssessmentResult, scoreAnswerValue } from './engine.mjs';

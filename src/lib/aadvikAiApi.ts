@@ -50,7 +50,7 @@ async function req<T = any>(path: string, options: RequestInit = {}): Promise<T>
 export const aadvikAiApi = {
   getConfig: async () => {
     try { return await req('/api/ai/config'); }
-    catch { return { enabled: true, model_name: 'gemini-2.0-flash', gemini_configured: false }; }
+    catch { return { enabled: true, model_name: 'gemini-3.8-flash', gemini_configured: false }; }
   },
   chat: async (payload: { message: string; conversation_id?: string | null; specialist_mode: string }) => {
     try {
@@ -80,7 +80,7 @@ export const aadvikAiApi = {
     try { return await req('/api/ai/admin/overview'); }
     catch {
       return {
-        settings: { enabled: 1, model_name: 'gemini-2.0-flash', system_instructions: 'Official Aadvik AI assistant.', rate_limit_per_min: 20 },
+        settings: { enabled: 1, model_name: 'gemini-3.8-flash', system_instructions: 'Official Aadvik AI assistant.', rate_limit_per_min: 20 },
         kb: VERIFIED_KB.map((k, i) => ({ id: `kb-${i}`, category: 'Verified', title: k.title, content: k.text })),
         escalations: [],
         stats: { total_conversations: 0, total_messages: 0, human_escalations: 0, gemini_configured: false },

@@ -5,7 +5,7 @@ export function initAadvikAiSchema() {
     CREATE TABLE IF NOT EXISTS ai_settings (
       id TEXT PRIMARY KEY DEFAULT 'global',
       enabled INTEGER NOT NULL DEFAULT 1,
-      model_name TEXT NOT NULL DEFAULT 'gemini-2.0-flash',
+      model_name TEXT NOT NULL DEFAULT 'gemini-3.8-flash',
       system_instructions TEXT NOT NULL,
       rate_limit_per_min INTEGER NOT NULL DEFAULT 20,
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -69,7 +69,7 @@ export function initAadvikAiSchema() {
   if (!cfg) {
     db.prepare(`
       INSERT INTO ai_settings (id, enabled, model_name, system_instructions, rate_limit_per_min)
-      VALUES ('global', 1, 'gemini-2.0-flash', ?, 20)
+      VALUES ('global', 1, 'gemini-3.8-flash', ?, 20)
     `).run(
       'You are Aadvik AI, the official intelligent business assistant of Aadvik Solutions (Raipur, Chhattisgarh). Answer concisely, accurately, and warmly using ONLY verified Aadvik Knowledge Base information. Never invent prices, discounts, guarantees, or live Meta connection statuses. Offer human support when information is unavailable. Support English, Hindi, and Hinglish naturally.'
     );
