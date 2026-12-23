@@ -102,10 +102,13 @@ export async function getServices(onlyPublished: boolean = true): Promise<Servic
 export async function upsertService(service: Service): Promise<{ success: boolean; data?: Service; error?: string }> {
   if (supabase) {
     try {
-      const payload = {
-        ...service,
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(service.id || '');
+      const { id, ...rest } = service;
+      const payload: Record<string, any> = {
+        ...rest,
         updated_at: new Date().toISOString(),
       };
+      if (isUuid) payload.id = id;
       const { data, error } = await supabase
         .from('services')
         .upsert(payload)
@@ -165,10 +168,13 @@ export async function getProjects(onlyPublished: boolean = true): Promise<Projec
 export async function upsertProject(project: Project): Promise<{ success: boolean; data?: Project; error?: string }> {
   if (supabase) {
     try {
-      const payload = {
-        ...project,
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(project.id || '');
+      const { id, ...rest } = project;
+      const payload: Record<string, any> = {
+        ...rest,
         updated_at: new Date().toISOString(),
       };
+      if (isUuid) payload.id = id;
       const { data, error } = await supabase
         .from('projects')
         .upsert(payload)
@@ -227,10 +233,13 @@ export async function getTestimonials(onlyPublished: boolean = true): Promise<Te
 export async function upsertTestimonial(testimonial: Testimonial): Promise<{ success: boolean; data?: Testimonial; error?: string }> {
   if (supabase) {
     try {
-      const payload = {
-        ...testimonial,
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testimonial.id || '');
+      const { id, ...rest } = testimonial;
+      const payload: Record<string, any> = {
+        ...rest,
         updated_at: new Date().toISOString(),
       };
+      if (isUuid) payload.id = id;
       const { data, error } = await supabase
         .from('testimonials')
         .upsert(payload)
