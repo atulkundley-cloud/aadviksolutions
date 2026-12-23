@@ -52,7 +52,7 @@ export const aadvikAiApi = {
     try { return await req('/api/ai/config'); }
     catch { return { enabled: true, model_name: 'gemini-3.8-flash', gemini_configured: false }; }
   },
-  chat: async (payload: { message: string; conversation_id?: string | null; specialist_mode: string }) => {
+  chat: async (payload: { message: string; conversation_id?: string | null; specialist_mode: string; history?: { role: string; content: string }[] }) => {
     try {
       return await req('/api/ai/chat', {
         method: 'POST',
@@ -62,9 +62,13 @@ export const aadvikAiApi = {
       if (err.message !== '__FALLBACK__') throw err;
       const lower = payload.message.toLowerCase();
       const hit = VERIFIED_KB.find((k) => k.match.some((m) => lower.includes(m))) || VERIFIED_KB[4];
+      const isHinglish = /\b(hai|hain|kya|kaise|kitna|chahiye|batao|karna|mera|meri|hum|aap|ji|namaste)\b/.test(lower);
+      const warmReply = isHinglish
+        ? `Ji bilkul! ${hit.title} ke baare mein batata hoon — ${hit.text}\n\nBatayiye aapke business ke liye main ismein aur kya detail share karun?`
+        : `I’d be happy to help with ${hit.title}! ${hit.text}\n\nWhat type of business do you run so I can guide you to the best option?`;
       return {
         conversation_id: payload.conversation_id || `local-${Date.now()}`,
-        reply: hit.text,
+        reply: warmReply,
         provider_mode: 'knowledge_base_fallback',
         gemini_configured: false,
         sources: [hit.title],

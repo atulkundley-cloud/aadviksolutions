@@ -80,10 +80,16 @@ export const AadvikAiWidget: React.FC = () => {
     setErrorMsg('');
     setInput('');
     setMode(nextMode);
-    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', content: clean, time: timeNow() }]);
+    const nextHistory = [...messages, { id: `u-${Date.now()}`, role: 'user' as const, content: clean, time: timeNow() }];
+    setMessages(nextHistory);
     setLoading(true);
     try {
-      const res = await aadvikAiApi.chat({ message: clean, conversation_id: convId, specialist_mode: nextMode });
+      const res = await aadvikAiApi.chat({
+        message: clean,
+        conversation_id: convId,
+        specialist_mode: nextMode,
+        history: messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+      });
       setConvId(res.conversation_id || convId);
       setGeminiConfigured(Boolean(res.gemini_configured));
       setMessages((prev) => [
