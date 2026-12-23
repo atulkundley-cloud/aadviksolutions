@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Save, CheckCircle2, AlertCircle, Sparkles, Phone, Mail, MapPin, Globe, Share2, Image as ImageIcon } from 'lucide-react';
+import { Save, CheckCircle2, AlertCircle, Phone, Mail, MapPin, Globe, Share2, Image as ImageIcon } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { saveSiteSettings } from '../../lib/supabase';
 import { SiteSettings } from '../../types/database';
@@ -68,7 +68,7 @@ export const AdminSettings: React.FC = () => {
         {/* Section 1: Core Brand Identity */}
         <div className="glass-card rounded-2xl p-6 sm:p-8 border border-white/10 space-y-6">
           <h2 className="text-base font-bold text-white flex items-center gap-2 border-b border-white/10 pb-3">
-            <Sparkles className="w-4 h-4 text-[#FF6B00]" />
+            <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
             <span>Brand Identity & Positioning</span>
           </h2>
 
@@ -111,7 +111,7 @@ export const AdminSettings: React.FC = () => {
         {/* Section 2: Homepage Hero Copy */}
         <div className="glass-card rounded-2xl p-6 sm:p-8 border border-white/10 space-y-6">
           <h2 className="text-base font-bold text-white flex items-center gap-2 border-b border-white/10 pb-3">
-            <Sparkles className="w-4 h-4 text-[#FF6B00]" />
+            <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
             <span>Homepage Hero Banner</span>
           </h2>
 

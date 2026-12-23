@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Sparkles, CheckCircle2, MessageSquare, ArrowRight } from 'lucide-react';
+import { CheckCircle2, MessageSquare, ArrowRight } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { IconRenderer } from '../components/ui/IconRenderer';
 import { Button } from '../components/ui/Button';
@@ -29,7 +29,7 @@ export const ServicesPage: React.FC = () => {
         {/* Header */}
         <div className="max-w-3xl mb-16">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#EA580C] font-bold mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
             <span>Full-Spectrum Solutions</span>
           </div>
 

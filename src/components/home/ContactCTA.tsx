@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageSquare, Phone, ArrowRight, Sparkles } from 'lucide-react';
+import { MessageSquare, Phone, ArrowRight } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { Button } from '../ui/Button';
 
@@ -16,7 +16,7 @@ export const ContactCTA: React.FC = () => {
 
           <div className="relative z-10 max-w-3xl">
             <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#EA580C] font-bold mb-4">
-              <Sparkles className="w-3.5 h-3.5" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
               <span>Initiate Your Growth Engine</span>
             </div>
 

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Sparkles, Target, Zap, Shield, Eye, MapPin, Phone, Mail, ArrowRight, MessageSquare, CheckCircle } from 'lucide-react';
+import { Target, Zap, Shield, Eye, MapPin, Phone, Mail, ArrowRight, MessageSquare, CheckCircle } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { Button } from '../components/ui/Button';
 
@@ -39,7 +39,7 @@ export const AboutPage: React.FC = () => {
         {/* Header Banner */}
         <div className="max-w-3xl mb-20">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#EA580C] font-bold mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
             <span>The Blueprint & Positioning</span>
           </div>
 

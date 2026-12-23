@@ -4,7 +4,7 @@ import {
   ArrowRight, BarChart3, Building2, CheckCircle2, ChevronDown, ClipboardCheck,
   Compass, Layers, LineChart, PhoneCall, ShieldCheck, ShoppingBag, Factory,
   HardHat, UtensilsCrossed, Truck, GraduationCap, Briefcase, Stethoscope,
-  ShoppingCart, Rocket, Sparkles, Clock, FileText, Users, Wrench
+  ShoppingCart, Rocket, Clock, FileText, Users, Wrench
 } from 'lucide-react';
 import { bgiApi } from '../../lib/bgiApi';
 import { Button } from '../../components/ui/Button';
@@ -476,7 +476,6 @@ export const BusinessConsultingPage: React.FC = () => {
         <div className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-500">
           <ShieldCheck className="w-4 h-4 text-slate-400" />
           <span>Local Development Preview — No live database or payment gateways connected.</span>
-          <Sparkles className="w-3.5 h-3.5 text-[#FF6B00] ml-1" />
           <Clock className="w-3.5 h-3.5 text-slate-400 ml-1" />
         </div>
       </section>

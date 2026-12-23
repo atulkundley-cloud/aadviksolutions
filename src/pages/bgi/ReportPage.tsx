@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Download, ArrowLeft, CheckCircle2, AlertTriangle, TrendingUp,
-  Layers, ShieldAlert, ArrowRight, Sparkles
+  Layers, ShieldAlert, ArrowRight, CheckSquare
 } from 'lucide-react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell,
@@ -198,7 +198,7 @@ export const ReportPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#FF6B00]" /> Traceable Recommendations &amp; 30/60/90-Day Plan
+                <CheckSquare className="w-5 h-5 text-[#FF6B00]" /> Traceable Recommendations &amp; 30/60/90-Day Plan
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">Each recommendation links directly to your self-reported answers and approved business rules.</p>
             </div>

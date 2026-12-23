@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, Eye, EyeOff, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import { Plus, Edit2, Trash2, Eye, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { upsertService, deleteServiceRecord } from '../../lib/supabase';
 import { Service } from '../../types/database';
@@ -20,7 +20,7 @@ export const AdminServices: React.FC = () => {
   const [slug, setSlug] = useState('');
   const [shortDesc, setShortDesc] = useState('');
   const [fullDesc, setFullDesc] = useState('');
-  const [icon, setIcon] = useState('Sparkles');
+  const [icon, setIcon] = useState('Layers');
   const [imageUrl, setImageUrl] = useState('');
   const [featuresText, setFeaturesText] = useState('');
   const [sortOrder, setSortOrder] = useState(1);
@@ -40,8 +40,6 @@ export const AdminServices: React.FC = () => {
     'Calendar',
     'Megaphone',
     'Printer',
-    'Sparkles',
-    'Shield',
     'Target',
   ];
 
@@ -51,7 +49,7 @@ export const AdminServices: React.FC = () => {
     setSlug('');
     setShortDesc('');
     setFullDesc('');
-    setIcon('Sparkles');
+    setIcon('Layers');
     setImageUrl('');
     setFeaturesText('');
     setSortOrder(services.length + 1);
@@ -66,7 +64,7 @@ export const AdminServices: React.FC = () => {
     setSlug(s.slug);
     setShortDesc(s.short_description);
     setFullDesc(s.full_description || '');
-    setIcon(s.icon || 'Sparkles');
+    setIcon(s.icon || 'Layers');
     setImageUrl(s.image_url || '');
     setFeaturesText((s.features || []).join('\n'));
     setSortOrder(s.sort_order || 1);

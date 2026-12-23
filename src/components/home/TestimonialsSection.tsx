@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, CheckCircle, Quote, Sparkles } from 'lucide-react';
+import { Star, CheckCircle, Quote } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 
 export const TestimonialsSection: React.FC = () => {
@@ -11,7 +11,7 @@ export const TestimonialsSection: React.FC = () => {
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#EA580C] font-bold mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
             <span>Client Endorsements</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight font-display mb-4">

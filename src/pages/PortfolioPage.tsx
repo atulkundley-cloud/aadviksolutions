@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { Project } from '../types/database';
 import { Modal } from '../components/ui/Modal';
@@ -32,7 +32,7 @@ export const PortfolioPage: React.FC = () => {
         {/* Header */}
         <div className="max-w-3xl mb-12">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#EA580C] font-bold mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
             <span>Proven Track Record</span>
           </div>
 

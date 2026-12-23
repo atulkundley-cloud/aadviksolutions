@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle2, AlertCircle, Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle2, AlertCircle, Clock, ShieldCheck } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { submitContactEnquiry } from '../lib/supabase';
 import { Button } from '../components/ui/Button';
@@ -108,7 +108,7 @@ export const ContactPage: React.FC = () => {
         {/* Header */}
         <div className="max-w-3xl mb-16">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#EA580C] font-bold mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
             <span>Initiate Direct Contact</span>
           </div>
 

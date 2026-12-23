@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Lightbulb, Zap, TrendingUp, Sparkles, ArrowRight } from 'lucide-react';
+import { Compass, Lightbulb, Zap, TrendingUp, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const MethodologySection: React.FC = () => {
@@ -44,7 +44,7 @@ export const MethodologySection: React.FC = () => {
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-20">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#EA580C] font-bold mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
             <span>The Blueprint</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight font-display mb-4">
