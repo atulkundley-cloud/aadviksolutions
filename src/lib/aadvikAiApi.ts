@@ -64,7 +64,7 @@ export const aadvikAiApi = {
       const hit = VERIFIED_KB.find((k) => k.match.some((m) => lower.includes(m))) || VERIFIED_KB[4];
       return {
         conversation_id: payload.conversation_id || `local-${Date.now()}`,
-        reply: `${hit.text}\n\n(Knowledge Base mode — configure GEMINI_API_KEY on the backend for live Gemini AI responses.)`,
+        reply: hit.text,
         provider_mode: 'knowledge_base_fallback',
         gemini_configured: false,
         sources: [hit.title],

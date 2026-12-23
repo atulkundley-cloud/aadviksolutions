@@ -168,7 +168,7 @@ export async function handleAadvikAiRoutes({ pathname, method, user, readBody, s
       providerMode = geminiRes.configured ? 'gemini_error_fallback' : 'knowledge_base_fallback';
       const top = relevantKb[0];
       replyText = top
-        ? `${top.content}\n\n(Note: Live Gemini API key is not configured yet — showing verified Aadvik Knowledge Base info.)`
+        ? top.content
         : 'I do not have confirmed information for that request right now. Please connect with our team at +91 75664 45566 or click "Talk to Our Team".';
     }
 
