@@ -350,9 +350,16 @@ export const WhatsAppAutomationPage: React.FC = () => {
                   Get Free Consultation
                   <ArrowRight className="w-4 h-4" />
                 </a>
+                <Button
+                  to="/services/whatsapp-automation/demo"
+                  variant="outline"
+                  size="lg"
+                >
+                  Try Live Demo
+                </Button>
                 <a
                   href="#key-features"
-                  className="inline-flex items-center justify-center px-6 py-3.5 text-sm font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:border-[#FF6B00] hover:text-[#EA580C] transition-colors"
+                  className="text-sm font-semibold text-slate-600 hover:text-[#EA580C] px-2 py-2 transition-colors"
                 >
                   Explore Features
                 </a>
