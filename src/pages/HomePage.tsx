@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { HeroSection } from '../components/home/HeroSection';
 import { ServicesBento } from '../components/home/ServicesBento';
 import { PortfolioPreview } from '../components/home/PortfolioPreview';
+import { OurLegacySection } from '../components/home/OurLegacySection';
 import { MethodologySection } from '../components/home/MethodologySection';
 import { TestimonialsSection } from '../components/home/TestimonialsSection';
 import { ContactCTA } from '../components/home/ContactCTA';
@@ -19,6 +20,7 @@ export const HomePage: React.FC = () => {
       <HeroSection />
       <ServicesBento />
       <PortfolioPreview />
+      <OurLegacySection />
       <MethodologySection />
       <TestimonialsSection />
       <ContactCTA />
