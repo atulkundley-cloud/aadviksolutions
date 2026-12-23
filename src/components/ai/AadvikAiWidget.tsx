@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  MessageSquareText,
   Mic,
   MicOff,
   Minimize2,
@@ -13,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { aadvikAiApi } from '../../lib/aadvikAiApi';
+import { AadvikAiAvatar } from './AadvikAiAvatar';
 
 interface ChatItem {
   id: string;
@@ -27,7 +27,7 @@ const WELCOME_MESSAGE = `Namaste! Welcome to Aadvik Solutions.
 
 I'm Aadvik AI, your intelligent business assistant.
 
-Type or tap the mic to talk in any language — I can help you create a website, set up WhatsApp automation, and find the right digital solution for your business.
+Type for a text reply, or tap the mic to talk in any language — I can help you create a website, set up WhatsApp automation, and grow your business.
 
 What would you like to do today?`;
 
@@ -58,17 +58,11 @@ function splitSpeechChunks(text: string, maxLen = 220): string[] {
   const chunks: string[] = [];
   let current = '';
   for (const s of sentences) {
-    if (!current) {
-      current = s;
-    } else if ((current + ' ' + s).length <= maxLen) {
-      current += ' ' + s;
-    } else {
-      chunks.push(current);
-      current = s;
-    }
+    if (!current) current = s;
+    else if ((current + ' ' + s).length <= maxLen) current += ' ' + s;
+    else { chunks.push(current); current = s; }
   }
   if (current) chunks.push(current);
-  // Safety split if a single sentence is extraordinarily long
   return chunks.flatMap((c) => {
     if (c.length <= 360) return [c];
     const parts: string[] = [];
@@ -80,12 +74,12 @@ function splitSpeechChunks(text: string, maxLen = 220): string[] {
 const timeNow = () => new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
 function detectSpeakLang(text: string, fallback: string) {
-  if (/[\u0900-\u097F]/.test(text)) return 'hi-IN'; // Devanagari (Hindi/Marathi)
-  if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN'; // Bengali
-  if (/[\u0A80-\u0AFF]/.test(text)) return 'gu-IN'; // Gujarati
-  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN'; // Tamil
-  if (/[\u0C00-\u0C7F]/.test(text)) return 'te-IN'; // Telugu
-  if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN'; // Punjabi
+  if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+  if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN';
+  if (/[\u0A80-\u0AFF]/.test(text)) return 'gu-IN';
+  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN';
+  if (/[\u0C00-\u0C7F]/.test(text)) return 'te-IN';
+  if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN';
   if (fallback === 'auto') return navigator.language || 'en-IN';
   return fallback;
 }
@@ -104,13 +98,18 @@ export const AadvikAiWidget: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Voice assistant state
+  // Voice & real-time lip-sync state
   const [speechLang, setSpeechLang] = useState<string>('hi-IN');
   const [listening, setListening] = useState(false);
   const [voiceReplyOn, setVoiceReplyOn] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [speakingLevel, setSpeakingLevel] = useState<number>(0);
+  const [spokenCaption, setSpokenCaption] = useState<string>('');
+
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const rafRef = useRef<number | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
   const playSessionRef = useRef<number>(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -142,16 +141,28 @@ export const AadvikAiWidget: React.FC = () => {
 
   useEffect(() => {
     return () => {
+      playSessionRef.current += 1;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
       try { recognitionRef.current?.stop(); } catch {}
       try { audioRef.current?.pause(); } catch {}
+      try { audioCtxRef.current?.close(); } catch {}
       try { window.speechSynthesis?.cancel(); } catch {}
     };
   }, []);
 
   if (!enabled) return null;
 
+  const stopMeter = () => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    setSpeakingLevel(0);
+  };
+
   const stopSpeaking = () => {
     playSessionRef.current += 1;
+    stopMeter();
     try {
       if (audioRef.current) {
         audioRef.current.pause();
@@ -160,6 +171,39 @@ export const AadvikAiWidget: React.FC = () => {
     } catch {}
     try { window.speechSynthesis?.cancel(); } catch {}
     setSpeakingId(null);
+    setSpokenCaption('');
+  };
+
+  const startAnalyser = (audio: HTMLAudioElement) => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const source = ctx.createMediaElementSource(audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        // Scale RMS cleanly to 0..1 for vivid yet natural mouth lip-sync
+        setSpeakingLevel(Math.min(1, rms * 5.2));
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch {}
   };
 
   const speakBrowserFallback = (id: string, clean: string) => {
@@ -167,20 +211,28 @@ export const AadvikAiWidget: React.FC = () => {
     const utter = new SpeechSynthesisUtterance(clean);
     const targetLang = detectSpeakLang(clean, speechLang);
     utter.lang = targetLang;
-    // Mature, calm, experienced ~40yo male tone
     utter.rate = 0.94;
     utter.pitch = 0.88;
     const voices = window.speechSynthesis.getVoices();
-    const maleHints = ['prabhat', 'rishi', 'ravi', 'madhur', 'hemant', 'daniel', 'mark', 'male', 'guy'];
+    const maleHints = ['prabhat', 'rishi', 'ravi', 'madhur', 'hemant', 'daniel', 'mark', 'male'];
     const langPrefix = targetLang.split('-')[0].toLowerCase();
     const preferred =
       voices.find((v) => v.lang.toLowerCase().startsWith('en-in') && maleHints.some((h) => v.name.toLowerCase().includes(h))) ||
       voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && maleHints.some((h) => v.name.toLowerCase().includes(h))) ||
       voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
     if (preferred) utter.voice = preferred;
-    utter.onend = () => setSpeakingId(null);
-    utter.onerror = () => setSpeakingId(null);
+    setSpokenCaption(clean);
     setSpeakingId(id);
+    // Gentle synced animation for fallback
+    let phase = 0;
+    const pulse = () => {
+      phase += 0.3;
+      setSpeakingLevel(0.25 + Math.abs(Math.sin(phase)) * 0.55);
+      rafRef.current = requestAnimationFrame(pulse);
+    };
+    pulse();
+    utter.onend = () => { stopMeter(); setSpeakingId(null); setSpokenCaption(''); };
+    utter.onerror = () => { stopMeter(); setSpeakingId(null); setSpokenCaption(''); };
     window.speechSynthesis.speak(utter);
   };
 
@@ -213,7 +265,6 @@ export const AadvikAiWidget: React.FC = () => {
     const mySession = playSessionRef.current;
     setSpeakingId(id);
 
-    // Kick off first chunk immediately; prefetch next chunk while current plays for gapless long replies
     let nextPromise = fetchChunkAudio(`${id}-0`, chunks[0]);
     for (let i = 0; i < chunks.length; i++) {
       if (playSessionRef.current !== mySession) return;
@@ -226,22 +277,28 @@ export const AadvikAiWidget: React.FC = () => {
       }
       if (!res.url) continue;
 
-      // Prefetch the upcoming chunk in parallel while this chunk plays
       if (i + 1 < chunks.length) {
         nextPromise = fetchChunkAudio(`${id}-${i + 1}`, chunks[i + 1]);
       }
 
+      // Live caption synced exactly with the currently playing audio chunk
+      setSpokenCaption(chunks[i]);
+
       await new Promise<void>((resolve) => {
         const audio = new Audio(res.url);
+        audio.crossOrigin = 'anonymous';
         audioRef.current = audio;
-        audio.onended = () => resolve();
-        audio.onerror = () => resolve();
-        audio.play().catch(() => resolve());
+        startAnalyser(audio);
+        audio.onended = () => { stopMeter(); resolve(); };
+        audio.onerror = () => { stopMeter(); resolve(); };
+        audio.play().catch(() => { stopMeter(); resolve(); });
       });
     }
 
     if (playSessionRef.current === mySession) {
+      stopMeter();
       setSpeakingId(null);
+      setSpokenCaption('');
     }
   };
 
@@ -265,9 +322,7 @@ export const AadvikAiWidget: React.FC = () => {
 
     rec.onresult = (event: any) => {
       const transcript = event?.results?.[0]?.[0]?.transcript || '';
-      if (transcript.trim()) {
-        sendMessage(transcript, mode, true);
-      }
+      if (transcript.trim()) sendMessage(transcript, mode, true);
     };
     rec.onerror = (event: any) => {
       if (event.error !== 'no-speech' && event.error !== 'aborted') {
@@ -278,12 +333,7 @@ export const AadvikAiWidget: React.FC = () => {
     rec.onend = () => setListening(false);
 
     recognitionRef.current = rec;
-    try {
-      rec.start();
-      setListening(true);
-    } catch {
-      setListening(false);
-    }
+    try { rec.start(); setListening(true); } catch { setListening(false); }
   };
 
   const sendMessage = async (text: string, nextMode = mode, speakReply = false) => {
@@ -308,14 +358,7 @@ export const AadvikAiWidget: React.FC = () => {
       const msgId = `a-${Date.now()}`;
       setMessages((prev) => [
         ...prev,
-        {
-          id: msgId,
-          role: 'assistant',
-          content: res.reply,
-          time: timeNow(),
-          sources: res.sources,
-          link: res.suggested_link,
-        },
+        { id: msgId, role: 'assistant', content: res.reply, time: timeNow(), sources: res.sources, link: res.suggested_link },
       ]);
       if (voiceReplyOn || speakReply) {
         speakText(msgId, res.reply);
@@ -335,12 +378,14 @@ export const AadvikAiWidget: React.FC = () => {
     setMessages([{ id: 'welcome', role: 'assistant', content: WELCOME_MESSAGE, time: timeNow() }]);
   };
 
+  const isSpeaking = Boolean(speakingId);
+
   return (
     <>
       {!open && showGreeting && (
         <div className="fixed bottom-24 right-5 z-40 max-w-[260px] bg-white border border-slate-200 rounded-2xl shadow-lg p-3.5 text-xs text-slate-800 flex items-start gap-2.5">
           <p className="leading-relaxed">
-            <strong className="text-slate-950">Hi! I&apos;m Aadvik AI.</strong> Tap to chat or speak in any language!
+            <strong className="text-slate-950">Hi! I&apos;m Aadvik AI.</strong> Tap to chat or talk to me!
           </p>
           <button onClick={() => setShowGreeting(false)} aria-label="Dismiss greeting" className="text-slate-400 hover:text-slate-700 shrink-0">
             <X className="w-3.5 h-3.5" />
@@ -348,15 +393,24 @@ export const AadvikAiWidget: React.FC = () => {
         </div>
       )}
 
+      {/* Floating Mascot Button */}
       <button
         type="button"
         onClick={() => { setOpen((o) => !o); setShowGreeting(false); }}
         aria-label="Ask Aadvik AI"
         title="Ask Aadvik AI"
-        className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-[#FF6B00] hover:bg-[#EA580C] text-white shadow-lg shadow-orange-500/30 border-2 border-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FF6B00]"
+        className="fixed bottom-5 right-5 z-50 rounded-full shadow-xl shadow-orange-500/25 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FF6B00] transition-transform duration-200 hover:-translate-y-0.5"
       >
-        {open ? <X className="w-6 h-6" /> : <MessageSquareText className="w-6 h-6" />}
-        {!open && <span className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white" />}
+        {open ? (
+          <div className="w-14 h-14 rounded-full bg-[#FF6B00] hover:bg-[#EA580C] text-white border-2 border-white flex items-center justify-center">
+            <X className="w-6 h-6" />
+          </div>
+        ) : (
+          <div className="relative">
+            <AadvikAiAvatar size={58} speaking={isSpeaking} listening={listening} level={speakingLevel} />
+            <span className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white" />
+          </div>
+        )}
       </button>
 
       {open && (
@@ -365,16 +419,16 @@ export const AadvikAiWidget: React.FC = () => {
           aria-label="Aadvik AI Voice Assistant"
           className="fixed z-50 inset-0 sm:inset-auto sm:bottom-24 sm:right-5 sm:w-[400px] sm:h-[620px] sm:max-h-[calc(100vh-120px)] bg-white sm:border sm:border-slate-200 sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         >
-          {/* Header */}
+          {/* Header with Live Animated Avatar */}
           <div className="px-4 py-3 bg-slate-950 text-white flex items-center justify-between shrink-0 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <img src="/logo.png" alt="Aadvik Solutions" className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shrink-0" />
+              <AadvikAiAvatar size={38} speaking={isSpeaking} listening={listening} level={speakingLevel} />
               <div className="min-w-0">
                 <p className="text-sm font-bold tracking-tight leading-tight flex items-center gap-1.5">
-                  AADVIK AI <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  AADVIK AI <span className={`w-2 h-2 rounded-full ${isSpeaking ? 'bg-[#FF6B00] animate-ping' : 'bg-emerald-400'}`} />
                 </p>
                 <p className="text-[10px] text-slate-300 truncate">
-                  Voice &amp; Chat · {geminiConfigured ? 'Gemini Live' : 'Ready'}
+                  {isSpeaking ? 'Speaking...' : listening ? 'Listening...' : `Voice & Chat · ${geminiConfigured ? 'Gemini Live' : 'Ready'}`}
                 </p>
               </div>
             </div>
@@ -382,7 +436,7 @@ export const AadvikAiWidget: React.FC = () => {
               {ttsSupported && (
                 <button
                   onClick={() => { if (voiceReplyOn) stopSpeaking(); setVoiceReplyOn((v) => !v); }}
-                  title={voiceReplyOn ? 'Mute voice replies' : 'Enable voice replies'}
+                  title={voiceReplyOn ? 'Voice replies ON for text too' : 'Text→Text, Mic→Voice'}
                   className={`p-1.5 rounded-lg transition-colors ${voiceReplyOn ? 'text-emerald-400 bg-white/10' : 'text-slate-400 hover:text-white'}`}
                 >
                   {voiceReplyOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -397,7 +451,7 @@ export const AadvikAiWidget: React.FC = () => {
             </div>
           </div>
 
-          {/* Language Selector Bar for Voice */}
+          {/* Language Selector Bar */}
           <div className="px-4 py-1.5 bg-slate-900 border-t border-white/10 flex items-center justify-between text-[11px] shrink-0">
             <span className="text-slate-400">Voice language:</span>
             <div className="flex items-center gap-1">
@@ -415,6 +469,22 @@ export const AadvikAiWidget: React.FC = () => {
               ))}
             </div>
           </div>
+
+          {/* Live Lip-Synced Talking Stage (Appears while speaking!) */}
+          {isSpeaking && (
+            <div className="px-4 py-3 bg-orange-50/90 border-b border-orange-200 flex items-center gap-3.5 shrink-0">
+              <AadvikAiAvatar size={64} speaking={true} level={speakingLevel} />
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C]">Aadvik AI Speaking</p>
+                <p className="text-xs text-slate-900 font-medium line-clamp-2 leading-snug mt-0.5">
+                  {spokenCaption || '...'}
+                </p>
+              </div>
+              <button onClick={stopSpeaking} title="Stop speaking" className="p-1.5 rounded-lg bg-white border border-orange-200 text-[#EA580C] hover:bg-orange-100 shrink-0">
+                <VolumeX className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
           {/* Chat Body */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#FAFAFA]">
@@ -483,7 +553,7 @@ export const AadvikAiWidget: React.FC = () => {
             <div ref={endRef} />
           </div>
 
-          {/* Footer Composer with Mic */}
+          {/* Footer Composer */}
           <form onSubmit={(e) => { e.preventDefault(); sendMessage(input); }} className="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
             <button
               type="button"
