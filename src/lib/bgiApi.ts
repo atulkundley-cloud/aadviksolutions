@@ -6,6 +6,8 @@
  * needs to be swapped — pages and business logic remain unchanged.
  */
 
+import { BGI_FALLBACK_CATALOG } from './bgiFallbackCatalog';
+
 const TOKEN_KEY = 'aadvik_bgi_token';
 
 export function getBgiToken(): string | null {
@@ -40,8 +42,18 @@ async function request<T = any>(path: string, options: RequestInit = {}): Promis
 }
 
 export const bgiApi = {
-  // Public catalog
-  getCatalog: () => request('/api/public/catalog'),
+  // Public catalog (falls back to static catalog if /api is unavailable on static preview hosts)
+  getCatalog: async () => {
+    try {
+      const data = await request('/api/public/catalog');
+      if (data && Array.isArray(data.categories) && data.categories.length > 0) {
+        return data;
+      }
+      return BGI_FALLBACK_CATALOG;
+    } catch {
+      return BGI_FALLBACK_CATALOG;
+    }
+  },
   submitSaasEnquiry: (payload: any) =>
     request('/api/public/saas-enquiry', { method: 'POST', body: JSON.stringify(payload) }),
 

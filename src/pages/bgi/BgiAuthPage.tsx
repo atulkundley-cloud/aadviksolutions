@@ -3,13 +3,14 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { ArrowRight, Lock, ShieldCheck, Building2, UserCheck } from 'lucide-react';
 import { useBgiAuth } from '../../context/BgiAuthContext';
 import { bgiApi } from '../../lib/bgiApi';
+import { BGI_FALLBACK_CATALOG } from '../../lib/bgiFallbackCatalog';
 import { Button } from '../../components/ui/Button';
 
 export const BgiAuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { login, register, user } = useBgiAuth();
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>(BGI_FALLBACK_CATALOG.categories);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
