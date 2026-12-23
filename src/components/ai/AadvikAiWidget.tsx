@@ -107,7 +107,7 @@ export const AadvikAiWidget: React.FC = () => {
   // Voice assistant state
   const [speechLang, setSpeechLang] = useState<string>('hi-IN');
   const [listening, setListening] = useState(false);
-  const [voiceReplyOn, setVoiceReplyOn] = useState(true);
+  const [voiceReplyOn, setVoiceReplyOn] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
