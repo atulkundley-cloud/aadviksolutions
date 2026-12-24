@@ -34,7 +34,9 @@ export const OG_ROUTES = [
     changefreq: 'weekly',
     title: 'Aadvik Solutions — Digital Solutions, Branding & Growth Studio in Raipur',
     description:
-      'Aadvik Solutions in Raipur, Chhattisgarh helps businesses grow with website development, WhatsApp Business API automation, DIY website builder, branding, digital marketing, and business consulting.',
+      'Aadvik Solutions in Raipur, Chhattisgarh helps businesses grow with website development, WhatsApp Business API automation, DIY website builder, branding, digital marketing, SEO, and business consulting.',
+    keywords:
+      'Aadvik Solutions, digital marketing agency Raipur, website development company Raipur, branding agency Raipur, WhatsApp Business API India, SEO services Chhattisgarh, business consulting Raipur',
     image: '/og/aadvik-default.png',
     imageAlt: 'Aadvik Solutions — Digital Solutions, Branding & Growth Studio',
     schemaType: 'home',
@@ -60,9 +62,11 @@ export const OG_ROUTES = [
     indexable: true,
     priority: '0.95',
     changefreq: 'weekly',
-    title: 'WhatsApp Business API & Automation Platform India | Aadvik Automate',
+    title: 'WhatsApp Business API Provider & Automation India | Aadvik Automate',
     description:
-      'Turn WhatsApp into your business growth engine. Official Meta Cloud API integration, AI chatbots, automated follow-ups, lead capture, and multi-agent inbox with a 7-day / 1,000-message free trial.',
+      'Official Meta WhatsApp Cloud API provider in India. AI chatbots in Hindi & English, interactive menus, shared team inbox, broadcast campaigns, and 7-day / 1,000-message free trial.',
+    keywords:
+      'WhatsApp Business API provider India, WhatsApp automation for business, official Meta WhatsApp Cloud API, AI WhatsApp chatbot Hindi English, multi-agent WhatsApp inbox, WhatsApp marketing Raipur',
     image: '/og/whatsapp-automation.png',
     imageAlt: 'Aadvik Automate — Official WhatsApp Business API & Automation',
     schemaType: 'product',
@@ -124,9 +128,11 @@ export const OG_ROUTES = [
     indexable: true,
     priority: '0.95',
     changefreq: 'weekly',
-    title: 'Get Your Website — No-Code DIY Business Website Builder India | Aadvik Solutions',
+    title: 'Get Your Website — No-Code Business Website Builder India | Aadvik Solutions',
     description:
-      'Create your professional business website in minutes without coding. Pick an industry template, add business details, preview on mobile & desktop, and publish online.',
+      'Create your own mobile-first business website in minutes without coding. Industry templates, WhatsApp button, Google Maps, SEO fields, and affordable annual plans starting ₹999.',
+    keywords:
+      'no-code website builder India, DIY website maker small business, create your own business website India, affordable website builder Raipur, template website builder Chhattisgarh',
     image: '/og/get-your-website.png',
     imageAlt: 'Get Your Website — Self-Service Business Website Builder',
     schemaType: 'product',
@@ -143,7 +149,9 @@ export const OG_ROUTES = [
     changefreq: 'weekly',
     title: 'Business Consulting & Free Business Health Check | Aadvik Solutions',
     description:
-      'Understand your business performance, identify operational gaps, receive a self-reported Business Health Score, and get practical growth recommendations.',
+      'Growth advisory and free self-reported Business Health Check for Indian SMEs. Identify operational gaps across 10 areas and get a 30/60/90-day improvement roadmap.',
+    keywords:
+      'business consulting Raipur, business growth advisory India, free business health check online, SME consulting Chhattisgarh, business development consultant India',
     image: '/og/business-consulting.png',
     imageAlt: 'Aadvik Solutions Business Consulting & Business Health Check',
     schemaType: 'service',
@@ -330,7 +338,9 @@ export const OG_ROUTES = [
     changefreq: 'monthly',
     title: 'Website Design & Development Company in Raipur | Aadvik Solutions',
     description:
-      'Modern React web development, dynamic CMS admin portals, SEO-ready architecture, and mobile-first responsive websites built in Raipur.',
+      'Custom React websites, e-commerce portals, dynamic CMS admin panels, SEO-ready architecture, and mobile-first responsive web development in Raipur, Chhattisgarh.',
+    keywords:
+      'website development company in Raipur, website design Raipur Chhattisgarh, custom web development Raipur, React website developer India, SEO website design Raipur',
     image: '/og/get-your-website.png',
     imageAlt: 'Website Design & Development by Aadvik Solutions',
     schemaType: 'service',

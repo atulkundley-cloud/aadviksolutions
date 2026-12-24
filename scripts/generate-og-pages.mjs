@@ -62,6 +62,20 @@ function buildJsonLd(route, canonical) {
         addressRegion: BUSINESS_INFO.addressRegion,
         addressCountry: BUSINESS_INFO.addressCountry,
       },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: 'Aadvik Solutions Services & Products',
+        itemListElement: [
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Website Design & Development' } },
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'WhatsApp Business API & Automation' } },
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'DIY Website Builder (Get Your Website)' } },
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Business Consulting & Health Check' } },
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Brand Identity & Logo Design' } },
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Social Media & Performance Marketing' } },
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Graphic Design & Commercial Printing' } },
+          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Event Management & Outdoor Advertising' } },
+        ],
+      },
       sameAs: BUSINESS_INFO.sameAs,
     },
     {
@@ -161,14 +175,21 @@ function buildMetaBlock(route) {
   const title = escapeAttr(route.title);
   const desc = escapeAttr(route.description);
   const imgAlt = escapeAttr(route.imageAlt || route.title);
-  const robots = route.indexable === false ? 'noindex, follow' : 'index, follow, max-image-preview:large';
+  const robots = route.indexable === false ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1';
   const jsonLd = buildJsonLd(route, canonical);
+  const pageKeywords = route.keywords
+    ? `<meta name="keywords" content="${escapeAttr(route.keywords)}" />\n    `
+    : '';
 
   return `<!-- AADVIK_OG_START -->
     <title>${title}</title>
     <meta name="description" content="${desc}" />
-    <meta name="robots" content="${robots}" />
+    ${pageKeywords}<meta name="robots" content="${robots}" />
+    <meta name="geo.region" content="IN-CT" />
+    <meta name="geo.placename" content="Raipur, Chhattisgarh" />
     <link rel="canonical" href="${canonical}" />
+    <link rel="alternate" hreflang="en-IN" href="${canonical}" />
+    <link rel="alternate" hreflang="x-default" href="${canonical}" />
 
     <!-- Open Graph / WhatsApp / Facebook / LinkedIn / Telegram -->
     <meta property="og:site_name" content="Aadvik Solutions" />
