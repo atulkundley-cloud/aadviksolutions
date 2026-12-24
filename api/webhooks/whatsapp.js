@@ -13,10 +13,13 @@ const seenMessageIds = new Set();
 async function saveMessageToSupabase(record) {
   const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-  if (!supabaseUrl || !serviceKey) return;
+  if (!supabaseUrl || !serviceKey) {
+    console.warn('Supabase inbox skipped: missing URL or SUPABASE_SERVICE_ROLE_KEY');
+    return { saved: false, reason: 'missing_env' };
+  }
 
   try {
-    await fetch(`${supabaseUrl}/rest/v1/whatsapp_messages`, {
+    const resp = await fetch(`${supabaseUrl}/rest/v1/whatsapp_messages`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${serviceKey}`,
@@ -26,8 +29,15 @@ async function saveMessageToSupabase(record) {
       },
       body: JSON.stringify(record),
     });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      console.error('Supabase inbox save HTTP error:', resp.status, errText);
+      return { saved: false, status: resp.status, error: errText };
+    }
+    return { saved: true, status: resp.status };
   } catch (err) {
-    console.warn('Supabase inbox save failed:', err?.message || err);
+    console.error('Supabase inbox save exception:', err?.message || err);
+    return { saved: false, error: err?.message || String(err) };
   }
 }
 
@@ -277,9 +287,14 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const rawBody = await readRawBody(req);
     const sig = req.headers['x-hub-signature-256'];
-    const appSecret = process.env.META_APP_SECRET || '';
+    const appSecret = (process.env.META_APP_SECRET || '').trim();
 
     if (!verifySignature(rawBody, sig, appSecret)) {
+      console.warn('WA webhook rejected: invalid X-Hub-Signature-256', {
+        hasSig: Boolean(sig),
+        rawLen: rawBody.length,
+        bodyType: typeof req.body,
+      });
       return res.status(401).json({ ok: false, error: 'Invalid X-Hub-Signature-256 signature' });
     }
 
@@ -289,6 +304,11 @@ export default async function handler(req, res) {
     } catch {
       return res.status(400).json({ ok: false, error: 'Invalid JSON payload' });
     }
+
+    console.log('WA webhook POST accepted', {
+      entries: (body?.entry || []).length,
+      rawLen: rawBody.length,
+    });
 
     const accessToken = process.env.META_ACCESS_TOKEN || '';
     const defaultPhoneId = process.env.META_PHONE_NUMBER_ID || '';
