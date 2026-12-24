@@ -196,9 +196,10 @@ export const Footer: React.FC = () => {
           <div>
             &copy; {new Date().getFullYear()} {settings.company_name}. Engineered in Raipur, Chhattisgarh. All rights reserved.
           </div>
-          <div className="flex items-center gap-6">
-            <Link to="/about" className="hover:text-slate-800 transition-colors">Privacy & Blueprint</Link>
-            <Link to="/contact" className="hover:text-slate-800 transition-colors">Direct Inquiries</Link>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link to="/privacy-policy" className="hover:text-slate-800 transition-colors">Privacy Policy</Link>
+            <Link to="/terms-of-service" className="hover:text-slate-800 transition-colors">Terms</Link>
+            <Link to="/data-deletion" className="hover:text-slate-800 transition-colors">Data Deletion</Link>
             <Link
               to="/admin"
               className="flex items-center gap-1.5 hover:text-slate-800 text-slate-500 transition-colors"

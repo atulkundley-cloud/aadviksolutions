@@ -105,4 +105,28 @@ export const OG_ROUTES = [
     image: '/og/contact.png',
     imageAlt: 'Contact Aadvik Solutions',
   },
+  {
+    path: '/privacy-policy',
+    title: 'Privacy Policy | Aadvik Solutions',
+    description:
+      'Privacy Policy for Aadvik Solutions, Aadvik Automate (Official Meta WhatsApp Business Cloud API), Business Consulting, and Get Your Website.',
+    image: '/og/aadvik-default.png',
+    imageAlt: 'Aadvik Solutions Privacy Policy',
+  },
+  {
+    path: '/terms-of-service',
+    title: 'Terms of Service | Aadvik Solutions',
+    description:
+      'Terms of Service and Official Meta WhatsApp Business Platform compliance policies for Aadvik Solutions.',
+    image: '/og/aadvik-default.png',
+    imageAlt: 'Aadvik Solutions Terms of Service',
+  },
+  {
+    path: '/data-deletion',
+    title: 'User Data Deletion Instructions | Aadvik Solutions',
+    description:
+      'Instructions to request deletion of your contact or WhatsApp Business API data from Aadvik Solutions.',
+    image: '/og/aadvik-default.png',
+    imageAlt: 'Aadvik Solutions Data Deletion Instructions',
+  },
 ];

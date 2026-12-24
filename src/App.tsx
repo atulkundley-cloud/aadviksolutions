@@ -13,6 +13,7 @@ import { ServicesPage } from './pages/ServicesPage';
 import { WhatsAppDemoPage } from './pages/WhatsAppDemoPage';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { ContactPage } from './pages/ContactPage';
+import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 // Existing Admin Pages (Preserved)
@@ -117,6 +118,9 @@ export const App: React.FC = () => {
               <Route path="/aadvik-ai/admin" element={<PublicLayout><AadvikAiAdminPage /></PublicLayout>} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
+              <Route path="/privacy-policy" element={<PublicLayout><LegalPage type="privacy" /></PublicLayout>} />
+              <Route path="/terms-of-service" element={<PublicLayout><LegalPage type="terms" /></PublicLayout>} />
+              <Route path="/data-deletion" element={<PublicLayout><LegalPage type="deletion" /></PublicLayout>} />
 
               {/* Business Consulting & Growth Intelligence Routes */}
               <Route path="/business-consulting" element={<PublicLayout><BusinessConsultingPage /></PublicLayout>} />
