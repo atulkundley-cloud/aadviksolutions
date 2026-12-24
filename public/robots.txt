@@ -13,6 +13,7 @@ Disallow: /aadvik-ai/admin
 Disallow: /dashboard
 Disallow: /consultant
 Disallow: /my-account
+Disallow: /whatsapp-app
 Disallow: /business-consulting/reports/
 Disallow: /business-consulting/assessment
 Disallow: /business-consulting/checkout

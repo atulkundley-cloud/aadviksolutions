@@ -270,6 +270,19 @@ if (fs.existsSync(PUBLIC_DIR)) {
   fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
 }
 
+// Generate dedicated standalone PWA HTML shell for /whatsapp-app (manifest + theme-color + noindex)
+const waAppDir = path.join(DIST_DIR, 'whatsapp-app');
+fs.mkdirSync(waAppDir, { recursive: true });
+const waAppMeta = `<!-- AADVIK_OG_START -->
+    <title>Aadvik Solutions WhatsApp</title>
+    <meta name="description" content="Live WhatsApp Business inbox for Aadvik Solutions (+91 75662 45566)." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#FF6B00" />
+    <link rel="manifest" href="/manifest-whatsapp.json" />
+    <link rel="apple-touch-icon" href="/pwa/wa-icon-192.png" />
+    <!-- AADVIK_OG_END -->`;
+fs.writeFileSync(path.join(waAppDir, 'index.html'), baseHtml.replace(MARKER_RE, waAppMeta), 'utf8');
+
 const indexableCount = OG_ROUTES.filter(
   (r) => r.indexable !== false && (!r.canonicalPath || r.canonicalPath === r.path)
 ).length;

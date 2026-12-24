@@ -31,6 +31,7 @@ import { AdminProjects } from './pages/admin/AdminProjects';
 import { AdminTestimonials } from './pages/admin/AdminTestimonials';
 import { AdminEnquiries } from './pages/admin/AdminEnquiries';
 import { AdminOwnWhatsAppPage } from './pages/admin/AdminOwnWhatsAppPage';
+import { WhatsAppStandaloneApp } from './pages/admin/WhatsAppStandaloneApp';
 
 // New Business Consulting & Growth Intelligence Module
 import { BusinessConsultingPage } from './pages/bgi/BusinessConsultingPage';
@@ -144,6 +145,9 @@ export const App: React.FC = () => {
               <Route path="/dashboard" element={<PublicLayout><CustomerDashboardPage /></PublicLayout>} />
               <Route path="/consultant" element={<PublicLayout><ConsultantDashboardPage /></PublicLayout>} />
               <Route path="/bgi-admin" element={<Navigate to="/admin/consulting" replace />} />
+
+              {/* Standalone Installable Mobile App (ONLY WhatsApp Live Inbox) */}
+              <Route path="/whatsapp-app" element={<WhatsAppStandaloneApp />} />
 
               {/* Single Unified Super Admin Login */}
               <Route path="/admin/login" element={<AdminLoginPage />} />
