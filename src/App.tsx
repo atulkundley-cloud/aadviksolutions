@@ -1,5 +1,5 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
 import { AuthProvider } from './context/AuthContext';
 import { BgiAuthProvider } from './context/BgiAuthContext';
@@ -30,6 +30,7 @@ import { AdminServices } from './pages/admin/AdminServices';
 import { AdminProjects } from './pages/admin/AdminProjects';
 import { AdminTestimonials } from './pages/admin/AdminTestimonials';
 import { AdminEnquiries } from './pages/admin/AdminEnquiries';
+import { AdminOwnWhatsAppPage } from './pages/admin/AdminOwnWhatsAppPage';
 
 // New Business Consulting & Growth Intelligence Module
 import { BusinessConsultingPage } from './pages/bgi/BusinessConsultingPage';
@@ -114,15 +115,15 @@ export const App: React.FC = () => {
               <Route path="/aadvik-automate" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
               <Route path="/aadvik-automate/onboarding" element={<PublicLayout><AutomateOnboardingPage /></PublicLayout>} />
               <Route path="/aadvik-automate/dashboard" element={<PublicLayout><AutomateDashboardPage /></PublicLayout>} />
-              <Route path="/aadvik-automate/admin" element={<PublicLayout><AutomateAdminPage /></PublicLayout>} />
+              <Route path="/aadvik-automate/admin" element={<Navigate to="/admin/automation" replace />} />
 
               {/* Get Your Website Multi-Tenant Builder Routes */}
               <Route path="/get-your-website" element={<PublicLayout><GetYourWebsitePage /></PublicLayout>} />
               <Route path="/get-your-website/builder" element={<PublicLayout><WebsiteBuilderWizard /></PublicLayout>} />
-              <Route path="/get-your-website/admin" element={<PublicLayout><WebsiteAdminPage /></PublicLayout>} />
+              <Route path="/get-your-website/admin" element={<Navigate to="/admin/website-builder" replace />} />
               <Route path="/my-account" element={<PublicLayout><MyAccountPage /></PublicLayout>} />
               <Route path="/site/:subdomain" element={<PublishedSitePage />} />
-              <Route path="/aadvik-ai/admin" element={<PublicLayout><AadvikAiAdminPage /></PublicLayout>} />
+              <Route path="/aadvik-ai/admin" element={<Navigate to="/admin/ai" replace />} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/portfolio/:slug" element={<PublicLayout><ProjectDetailPage /></PublicLayout>} />
               <Route path="/blog" element={<PublicLayout><BlogPage /></PublicLayout>} />
@@ -142,12 +143,12 @@ export const App: React.FC = () => {
               <Route path="/business-consulting/checkout" element={<PublicLayout><CheckoutPage /></PublicLayout>} />
               <Route path="/dashboard" element={<PublicLayout><CustomerDashboardPage /></PublicLayout>} />
               <Route path="/consultant" element={<PublicLayout><ConsultantDashboardPage /></PublicLayout>} />
-              <Route path="/bgi-admin" element={<PublicLayout><BgiAdminPage /></PublicLayout>} />
+              <Route path="/bgi-admin" element={<Navigate to="/admin/consulting" replace />} />
 
-              {/* Existing Admin Authentication */}
+              {/* Single Unified Super Admin Login */}
               <Route path="/admin/login" element={<AdminLoginPage />} />
 
-              {/* Existing Admin Console Protected Routes */}
+              {/* Single Unified Super Admin Console (All Site, Automation, WhatsApp, AI & Platform Controls) */}
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboard />} />
                 <Route path="settings" element={<AdminSettings />} />
@@ -155,6 +156,11 @@ export const App: React.FC = () => {
                 <Route path="projects" element={<AdminProjects />} />
                 <Route path="testimonials" element={<AdminTestimonials />} />
                 <Route path="enquiries" element={<AdminEnquiries />} />
+                <Route path="whatsapp-live" element={<AdminOwnWhatsAppPage />} />
+                <Route path="automation" element={<AutomateAdminPage />} />
+                <Route path="ai" element={<AadvikAiAdminPage />} />
+                <Route path="consulting" element={<BgiAdminPage />} />
+                <Route path="website-builder" element={<WebsiteAdminPage />} />
               </Route>
 
               {/* 404 Catch-All */}

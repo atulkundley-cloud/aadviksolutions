@@ -13,7 +13,10 @@ import {
   Menu,
   X,
   Database,
-  CheckCircle,
+  MessageSquare,
+  Bot,
+  Globe,
+  TrendingUp,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
@@ -48,6 +51,14 @@ export const AdminLayout: React.FC = () => {
     { label: 'Testimonials', path: '/admin/testimonials', icon: Star },
     { label: 'Site Settings & SEO', path: '/admin/settings', icon: Settings },
     { label: 'Inquiries Inbox', path: '/admin/enquiries', icon: Mail },
+  ];
+
+  const platformNavItems = [
+    { label: 'Own WhatsApp (+91 75662 45566)', path: '/admin/whatsapp-live', icon: MessageSquare },
+    { label: 'Automation SaaS Admin', path: '/admin/automation', icon: Layers },
+    { label: 'Aadvik AI Admin', path: '/admin/ai', icon: Bot },
+    { label: 'Business Consulting Admin', path: '/admin/consulting', icon: TrendingUp },
+    { label: 'Website Builder Admin', path: '/admin/website-builder', icon: Globe },
   ];
 
   const isActive = (path: string) => {
@@ -136,24 +147,29 @@ export const AdminLayout: React.FC = () => {
               );
             })}
 
-            <div className="pt-4 mt-3 border-t border-white/10">
+            <div className="pt-4 mt-3 border-t border-white/10 space-y-1">
               <p className="px-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Platform Consoles
+                Automation, AI &amp; Platforms
               </p>
-              {[
-                { label: 'BGI Consulting Admin', path: '/bgi-admin' },
-                { label: 'Aadvik Automate Admin', path: '/aadvik-automate/admin' },
-                { label: 'Website Builder Admin', path: '/get-your-website/admin' },
-                { label: 'Aadvik AI Admin', path: '/aadvik-ai/admin' },
-              ].map((p) => (
-                <Link
-                  key={p.path}
-                  to={p.path}
-                  className="block px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
-                >
-                  {p.label}
-                </Link>
-              ))}
+              {platformNavItems.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.path);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setMobileSidebarOpen(false)}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
+                      active
+                        ? 'bg-[#FF6B00] text-white shadow-lg shadow-[#FF6B00]/25'
+                        : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
             </div>
           </nav>
         </div>
