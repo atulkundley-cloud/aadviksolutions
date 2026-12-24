@@ -1,6 +1,22 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
 Disallow: /admin
+Disallow: /admin/
+Disallow: /bgi-admin
+Disallow: /bgi-admin/
+Disallow: /aadvik-automate/admin
+Disallow: /aadvik-automate/dashboard
+Disallow: /aadvik-automate/onboarding
+Disallow: /get-your-website/admin
+Disallow: /get-your-website/builder
+Disallow: /aadvik-ai/admin
+Disallow: /dashboard
+Disallow: /consultant
+Disallow: /my-account
+Disallow: /business-consulting/reports/
+Disallow: /business-consulting/assessment
+Disallow: /business-consulting/checkout
+Disallow: /business-consulting/login
+Disallow: /api/
 
 Sitemap: https://www.aadvik.solutions/sitemap.xml

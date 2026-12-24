@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { BgiAuthProvider } from './context/BgiAuthContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
+import { RouteSeoManager } from './components/seo/RouteSeoManager';
 
 // Existing Public Pages (Preserved)
 import { HomePage } from './pages/HomePage';
@@ -92,6 +93,7 @@ export const App: React.FC = () => {
       <BgiAuthProvider>
         <SiteProvider>
           <Router>
+            <RouteSeoManager />
             <ScrollToTop />
             <Routes>
               {/* Existing Public Routes */}

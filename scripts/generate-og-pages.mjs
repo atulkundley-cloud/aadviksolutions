@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { OG_ROUTES, SITE_URL } from './og-routes.mjs';
+import { BUSINESS_INFO, OG_ROUTES, SITE_URL } from './og-routes.mjs';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
+const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
 
 if (!fs.existsSync(BASE_HTML_PATH)) {
@@ -11,6 +12,7 @@ if (!fs.existsSync(BASE_HTML_PATH)) {
 }
 
 const baseHtml = fs.readFileSync(BASE_HTML_PATH, 'utf8');
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
 function escapeAttr(str) {
   return String(str)
@@ -20,21 +22,131 @@ function escapeAttr(str) {
     .replace(/>/g, '&gt;');
 }
 
+function buildJsonLd(route, canonical) {
+  const graph = [
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: BUSINESS_INFO.name,
+      alternateName: BUSINESS_INFO.alternateName,
+      url: BUSINESS_INFO.url,
+      logo: BUSINESS_INFO.logo,
+      email: BUSINESS_INFO.email,
+      telephone: BUSINESS_INFO.telephone,
+      sameAs: BUSINESS_INFO.sameAs,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: BUSINESS_INFO.streetAddress,
+        addressLocality: BUSINESS_INFO.addressLocality,
+        addressRegion: BUSINESS_INFO.addressRegion,
+        addressCountry: BUSINESS_INFO.addressCountry,
+      },
+    },
+    {
+      '@type': 'LocalBusiness',
+      '@id': `${SITE_URL}/#localbusiness`,
+      name: BUSINESS_INFO.name,
+      image: `${SITE_URL}/og/aadvik-default.png`,
+      url: BUSINESS_INFO.url,
+      telephone: BUSINESS_INFO.telephone,
+      email: BUSINESS_INFO.email,
+      areaServed: [
+        { '@type': 'City', name: 'Raipur' },
+        { '@type': 'State', name: 'Chhattisgarh' },
+        { '@type': 'Country', name: 'India' },
+      ],
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: BUSINESS_INFO.streetAddress,
+        addressLocality: BUSINESS_INFO.addressLocality,
+        addressRegion: BUSINESS_INFO.addressRegion,
+        addressCountry: BUSINESS_INFO.addressCountry,
+      },
+      sameAs: BUSINESS_INFO.sameAs,
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: BUSINESS_INFO.name,
+      description: BUSINESS_INFO.tagline,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      inLanguage: 'en-IN',
+    },
+  ];
+
+  if (route.breadcrumb) {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: `${SITE_URL}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: route.breadcrumb,
+          item: canonical,
+        },
+      ],
+    });
+  }
+
+  if (route.schemaType === 'service' && route.serviceName) {
+    graph.push({
+      '@type': 'Service',
+      name: route.serviceName,
+      description: route.description,
+      url: canonical,
+      provider: { '@id': `${SITE_URL}/#organization` },
+      areaServed: [
+        { '@type': 'City', name: 'Raipur' },
+        { '@type': 'State', name: 'Chhattisgarh' },
+        { '@type': 'Country', name: 'India' },
+      ],
+    });
+  }
+
+  if (route.schemaType === 'product' && route.productName) {
+    graph.push({
+      '@type': 'Product',
+      name: route.productName,
+      description: route.description,
+      url: canonical,
+      image: `${SITE_URL}${route.image}`,
+      brand: { '@type': 'Brand', name: BUSINESS_INFO.name },
+    });
+  }
+
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  }).replace(/</g, '\\u003c');
+}
+
 function buildMetaBlock(route) {
+  const canonicalTarget = route.canonicalPath || route.path;
   const canonical =
-    route.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${route.path}`;
+    canonicalTarget === '/' ? `${SITE_URL}/` : `${SITE_URL}${canonicalTarget}`;
   const imageUrl = `${SITE_URL}${route.image}`;
   const title = escapeAttr(route.title);
   const desc = escapeAttr(route.description);
   const imgAlt = escapeAttr(route.imageAlt || route.title);
+  const robots = route.indexable === false ? 'noindex, follow' : 'index, follow, max-image-preview:large';
+  const jsonLd = buildJsonLd(route, canonical);
 
   return `<!-- AADVIK_OG_START -->
     <title>${title}</title>
     <meta name="description" content="${desc}" />
+    <meta name="robots" content="${robots}" />
     <link rel="canonical" href="${canonical}" />
 
     <!-- Open Graph / WhatsApp / Facebook / LinkedIn / Telegram -->
     <meta property="og:site_name" content="Aadvik Solutions" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${canonical}" />
     <meta property="og:title" content="${title}" />
@@ -53,7 +165,33 @@ function buildMetaBlock(route) {
     <meta name="twitter:description" content="${desc}" />
     <meta name="twitter:image" content="${imageUrl}" />
     <meta name="twitter:image:alt" content="${imgAlt}" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">${jsonLd}</script>
     <!-- AADVIK_OG_END -->`;
+}
+
+function generateSitemapXml(routes) {
+  const indexable = routes.filter(
+    (r) => r.indexable !== false && (!r.canonicalPath || r.canonicalPath === r.path)
+  );
+  const urlEntries = indexable
+    .map((r) => {
+      const loc = r.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${r.path}`;
+      return `  <url>
+    <loc>${loc}</loc>
+    <lastmod>${BUILD_DATE}</lastmod>
+    <changefreq>${r.changefreq || 'monthly'}</changefreq>
+    <priority>${r.priority || '0.7'}</priority>
+  </url>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urlEntries}
+</urlset>
+`;
 }
 
 const MARKER_RE = /<!-- AADVIK_OG_START -->[\s\S]*?<!-- AADVIK_OG_END -->/;
@@ -79,4 +217,16 @@ for (const route of OG_ROUTES) {
   generatedCount += 1;
 }
 
-console.log(`Generated static OG HTML metadata for ${generatedCount} routes in dist/.`);
+const sitemapXml = generateSitemapXml(OG_ROUTES);
+fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+if (fs.existsSync(PUBLIC_DIR)) {
+  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+}
+
+const indexableCount = OG_ROUTES.filter(
+  (r) => r.indexable !== false && (!r.canonicalPath || r.canonicalPath === r.path)
+).length;
+
+console.log(
+  `Generated static SEO/OG/JSON-LD HTML for ${generatedCount} routes and sitemap.xml with ${indexableCount} canonical URLs.`
+);

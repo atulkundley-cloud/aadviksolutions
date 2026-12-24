@@ -16,7 +16,7 @@
       ]
     },
     {
-      "source": "/(dashboard|consultant|bgi-admin|business-consulting/reports)(.*)",
+      "source": "/(admin|dashboard|consultant|bgi-admin|my-account|aadvik-ai/admin|aadvik-automate/admin|aadvik-automate/dashboard|aadvik-automate/onboarding|get-your-website/admin|get-your-website/builder|business-consulting/reports|business-consulting/assessment|business-consulting/checkout|business-consulting/login)(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
