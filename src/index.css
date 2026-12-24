@@ -117,6 +117,132 @@
     color: #F8FAFC;
   }
 
+  /* =====================================================================
+   * Bright, Clean Light Theme for Unified /admin Super Admin Console
+   * Automatically lifts legacy dark-mode text/card utilities inside .admin-light
+   * while keeping primary orange buttons, badges, and white modals crystal clear.
+   * ===================================================================== */
+  .admin-light .glass-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.05);
+    color: #0F172A;
+  }
+
+  .admin-light main h1,
+  .admin-light main h2,
+  .admin-light main h3,
+  .admin-light main h4 {
+    color: #0F172A;
+  }
+
+  /* Make legacy light-on-dark utility text readable on bright white cards */
+  .admin-light main .text-white:not(button.bg-\[\#FF6B00\]):not(a.bg-\[\#FF6B00\]):not(.bg-\[\#FF6B00\]):not(.bg-emerald-500):not(.bg-emerald-600):not(.bg-red-500):not(.bg-red-600):not(.bg-slate-900):not(.bg-blue-600),
+  .admin-light main .text-slate-100,
+  .admin-light main .text-slate-200 {
+    color: #0F172A;
+  }
+  .admin-light main .text-slate-300 {
+    color: #334155;
+  }
+  .admin-light main .text-slate-400 {
+    color: #475569;
+  }
+  .admin-light main .text-slate-500 {
+    color: #64748B;
+  }
+
+  /* Preserve pure white text inside solid colored CTA buttons/badges */
+  .admin-light main .bg-\[\#FF6B00\],
+  .admin-light main .bg-\[\#FF6B00\] *,
+  .admin-light main .bg-\[\#EA580C\],
+  .admin-light main .bg-\[\#EA580C\] *,
+  .admin-light main .bg-emerald-600,
+  .admin-light main .bg-emerald-600 *,
+  .admin-light main .bg-slate-900,
+  .admin-light main .bg-slate-900 * {
+    color: #FFFFFF;
+  }
+
+  /* Soft light surfaces replacing faint white/alpha dark containers */
+  .admin-light main .bg-white\/\[0\.02\],
+  .admin-light main .bg-white\/\[0\.03\],
+  .admin-light main .bg-white\/\[0\.04\],
+  .admin-light main .bg-white\/\[0\.05\],
+  .admin-light main .bg-white\/\[0\.06\],
+  .admin-light main .bg-white\/5,
+  .admin-light main .bg-white\/10,
+  .admin-light main .bg-\[\#0A101F\],
+  .admin-light main .bg-\[\#0B1220\],
+  .admin-light main .bg-\[\#0F172A\] {
+    background-color: #F8FAFC;
+  }
+
+  .admin-light main .border-white\/5,
+  .admin-light main .border-white\/10,
+  .admin-light main .border-white\/15,
+  .admin-light main .border-white\/20 {
+    border-color: #E2E8F0;
+  }
+
+  /* Bright, crisp inputs, textareas, and selects */
+  .admin-light main input:not([type='checkbox']):not([type='radio']),
+  .admin-light main textarea,
+  .admin-light main select,
+  .admin-light .admin-modal-surface input:not([type='checkbox']):not([type='radio']),
+  .admin-light .admin-modal-surface textarea,
+  .admin-light .admin-modal-surface select {
+    background-color: #FFFFFF;
+    border-color: #CBD5E1;
+    color: #0F172A;
+  }
+  .admin-light main input::placeholder,
+  .admin-light main textarea::placeholder,
+  .admin-light .admin-modal-surface input::placeholder,
+  .admin-light .admin-modal-surface textarea::placeholder {
+    color: #94A3B8;
+  }
+  .admin-light main option,
+  .admin-light .admin-modal-surface option {
+    background-color: #FFFFFF;
+    color: #0F172A;
+  }
+
+  /* Bright crisp modals inside .admin-light */
+  .admin-light .admin-modal-surface {
+    background: #FFFFFF;
+    border-color: #E2E8F0;
+    color: #0F172A;
+  }
+  .admin-light .admin-modal-header {
+    background: #F8FAFC;
+    border-bottom-color: #E2E8F0;
+  }
+  .admin-light .admin-modal-title {
+    color: #0F172A;
+  }
+  .admin-light .admin-modal-surface label {
+    color: #334155;
+  }
+  .admin-light .admin-modal-surface .text-white,
+  .admin-light .admin-modal-surface .text-slate-100,
+  .admin-light .admin-modal-surface .text-slate-200 {
+    color: #0F172A;
+  }
+  .admin-light .admin-modal-surface .text-slate-300,
+  .admin-light .admin-modal-surface .text-slate-400 {
+    color: #475569;
+  }
+  .admin-light .admin-modal-surface .bg-white\/5,
+  .admin-light .admin-modal-surface .bg-white\/\[0\.03\],
+  .admin-light .admin-modal-surface .bg-white\/\[0\.04\] {
+    background-color: #F8FAFC;
+  }
+  .admin-light .admin-modal-surface .border-white\/10,
+  .admin-light .admin-modal-surface .border-white\/15 {
+    border-color: #E2E8F0;
+  }
+
   .glass-card-hover {
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
