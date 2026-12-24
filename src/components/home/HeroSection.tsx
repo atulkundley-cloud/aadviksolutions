@@ -137,7 +137,7 @@ export const HeroSection: React.FC = () => {
             {/* Description */}
             <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
               {settings.hero_description ||
-                'Aadvik Solutions is a premium advertising & branding studio helping ambitious brands dominate through cutting-edge design, digital marketing, WhatsApp API, and unforgettable experiences.'}
+                'Aadvik Solutions is a digital growth studio in Raipur, Chhattisgarh helping businesses scale with websites, official WhatsApp API automation, branding, performance marketing, and practical consulting.'}
             </p>
 
             {/* Action Buttons */}

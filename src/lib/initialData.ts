@@ -6,7 +6,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   tagline: 'Infinite solutions. One vision.',
   hero_title: 'Infinite solutions. One vision.',
   hero_subtitle: 'Future of Growth',
-  hero_description: 'Aadvik Solutions is a premium advertising & branding studio helping ambitious brands dominate through cutting-edge design, digital marketing, WhatsApp API, and memorable experiences.',
+  hero_description: 'Aadvik Solutions is a digital growth studio in Raipur, Chhattisgarh helping businesses scale with websites, official WhatsApp API automation, branding, performance marketing, and practical consulting.',
   primary_phone: '+91 75664 45566',
   secondary_phone: '',
   email: 'aadviksolutionsraipur@gmail.com',

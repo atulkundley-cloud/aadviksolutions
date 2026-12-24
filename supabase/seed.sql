@@ -30,7 +30,7 @@ INSERT INTO public.site_settings (
     'Infinite solutions. One vision.',
     'Infinite solutions. One vision.',
     'Future of Growth',
-    'Aadvik Solutions is a premium advertising & branding studio helping ambitious brands dominate through cutting-edge design, digital marketing, WhatsApp API, and memorable experiences.',
+    'Aadvik Solutions is a digital growth studio in Raipur, Chhattisgarh helping businesses scale with websites, official WhatsApp API automation, branding, performance marketing, and practical consulting.',
     '+91 75664 45566',
     '',
     'aadviksolutionsraipur@gmail.com',
