@@ -201,11 +201,12 @@ export const HeroSection: React.FC = () => {
                   <video
                     ref={videoRef}
                     src="/hero-video.mp4"
+                    poster="/og/aadvik-default.png"
                     autoPlay
                     loop
                     muted
                     playsInline
-                    preload="auto"
+                    preload="metadata"
                     className="w-full h-full object-cover block"
                     aria-label="Aadvik Solutions Hero Video"
                   />

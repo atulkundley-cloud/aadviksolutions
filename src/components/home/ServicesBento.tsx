@@ -181,7 +181,7 @@ export const ServicesBento: React.FC = () => {
             const yShift = isFront ? 0 : abs * 14;
             const opacity = !isInView ? 0 : isFront ? 1 : abs === 1 ? 0.92 : abs === 2 ? 0.68 : 0.35;
             const zIndex = total - abs;
-            const targetHref = service.slug === 'whatsapp-api' ? '/whatsapp-automation' : `/services#${service.slug}`;
+            const targetHref = service.slug === 'whatsapp-api' ? '/whatsapp-automation' : `/services/${service.slug}`;
 
             if (!visibleInDeck) return null;
 

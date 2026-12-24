@@ -534,13 +534,21 @@ export const PortfolioPreview: React.FC = () => {
               )}
             </div>
 
-            <div className="pt-4 flex justify-end gap-3 border-t border-slate-100">
+            <div className="pt-4 flex flex-wrap justify-end gap-3 border-t border-slate-100">
               <Button
                 onClick={() => setSelectedProject(null)}
                 variant="outline"
                 size="sm"
               >
                 Close
+              </Button>
+              <Button
+                to={`/portfolio/${selectedProject.slug}`}
+                onClick={() => setSelectedProject(null)}
+                variant="outline"
+                size="sm"
+              >
+                Full Case Study
               </Button>
               <Button to="/contact" variant="primary" size="sm">
                 Start a Similar Project

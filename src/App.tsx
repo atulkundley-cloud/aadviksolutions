@@ -11,8 +11,10 @@ import { RouteSeoManager } from './components/seo/RouteSeoManager';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ServicesPage } from './pages/ServicesPage';
+import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { WhatsAppDemoPage } from './pages/WhatsAppDemoPage';
 import { PortfolioPage } from './pages/PortfolioPage';
+import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ContactPage } from './pages/ContactPage';
 import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -100,9 +102,10 @@ export const App: React.FC = () => {
               <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
               <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
               <Route path="/services" element={<PublicLayout><ServicesPage /></PublicLayout>} />
-              <Route path="/whatsapp-automation" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
               <Route path="/services/whatsapp-automation" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
               <Route path="/services/whatsapp-automation/demo" element={<PublicLayout><WhatsAppDemoPage /></PublicLayout>} />
+              <Route path="/services/:slug" element={<PublicLayout><ServiceDetailPage /></PublicLayout>} />
+              <Route path="/whatsapp-automation" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
               <Route path="/whatsapp-api-automation" element={<PublicLayout><AadvikAutomatePage /></PublicLayout>} />
 
               {/* Aadvik Automate Self-Service SaaS Routes */}
@@ -119,6 +122,7 @@ export const App: React.FC = () => {
               <Route path="/site/:subdomain" element={<PublishedSitePage />} />
               <Route path="/aadvik-ai/admin" element={<PublicLayout><AadvikAiAdminPage /></PublicLayout>} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
+              <Route path="/portfolio/:slug" element={<PublicLayout><ProjectDetailPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
               <Route path="/privacy-policy" element={<PublicLayout><LegalPage type="privacy" /></PublicLayout>} />
               <Route path="/terms-of-service" element={<PublicLayout><LegalPage type="terms" /></PublicLayout>} />
