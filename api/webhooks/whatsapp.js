@@ -1,5 +1,12 @@
 import crypto from 'node:crypto';
 
+// Disable Vercel's auto JSON body parser so HMAC-SHA256 verifies Meta's exact raw bytes
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
+
 const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v21.0';
 const seenMessageIds = new Set();
 
