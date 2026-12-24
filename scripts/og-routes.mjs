@@ -67,6 +67,8 @@ export const OG_ROUTES = [
     imageAlt: 'Aadvik Automate — Official WhatsApp Business API & Automation',
     schemaType: 'product',
     productName: 'Aadvik Automate — WhatsApp Business Automation Platform',
+    offerPrice: '0',
+    offerPriceCurrency: 'INR',
     breadcrumb: 'WhatsApp Automation',
   },
   {
@@ -112,6 +114,8 @@ export const OG_ROUTES = [
     imageAlt: 'Interactive WhatsApp Automation Demo by Aadvik Solutions',
     schemaType: 'product',
     productName: 'Aadvik Automate Interactive Demo',
+    offerPrice: '0',
+    offerPriceCurrency: 'INR',
     breadcrumb: 'WhatsApp Automation Demo',
   },
   {
@@ -127,6 +131,8 @@ export const OG_ROUTES = [
     imageAlt: 'Get Your Website — Self-Service Business Website Builder',
     schemaType: 'product',
     productName: 'Get Your Website — DIY Business Website Builder',
+    offerPrice: '999',
+    offerPriceCurrency: 'INR',
     breadcrumb: 'Get Your Website',
   },
   {

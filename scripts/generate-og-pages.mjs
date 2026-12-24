@@ -112,12 +112,21 @@ function buildJsonLd(route, canonical) {
 
   if (route.schemaType === 'product' && route.productName) {
     graph.push({
-      '@type': 'Product',
+      '@type': 'SoftwareApplication',
       name: route.productName,
       description: route.description,
       url: canonical,
       image: `${SITE_URL}${route.image}`,
-      brand: { '@type': 'Brand', name: BUSINESS_INFO.name },
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      offers: {
+        '@type': 'Offer',
+        price: route.offerPrice ?? '0',
+        priceCurrency: route.offerPriceCurrency || 'INR',
+        availability: 'https://schema.org/InStock',
+        url: canonical,
+      },
     });
   }
 
