@@ -15,6 +15,8 @@ import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { WhatsAppDemoPage } from './pages/WhatsAppDemoPage';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
+import { BlogPage } from './pages/BlogPage';
+import { BlogPostPage } from './pages/BlogPostPage';
 import { ContactPage } from './pages/ContactPage';
 import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -123,6 +125,8 @@ export const App: React.FC = () => {
               <Route path="/aadvik-ai/admin" element={<PublicLayout><AadvikAiAdminPage /></PublicLayout>} />
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/portfolio/:slug" element={<PublicLayout><ProjectDetailPage /></PublicLayout>} />
+              <Route path="/blog" element={<PublicLayout><BlogPage /></PublicLayout>} />
+              <Route path="/blog/:slug" element={<PublicLayout><BlogPostPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
               <Route path="/privacy-policy" element={<PublicLayout><LegalPage type="privacy" /></PublicLayout>} />
               <Route path="/terms-of-service" element={<PublicLayout><LegalPage type="terms" /></PublicLayout>} />

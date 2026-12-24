@@ -121,6 +121,23 @@ function buildJsonLd(route, canonical) {
     });
   }
 
+  if (route.schemaType === 'article') {
+    graph.push({
+      '@type': 'Article',
+      headline: route.title,
+      description: route.description,
+      image: `${SITE_URL}${route.image}`,
+      datePublished: route.datePublished || BUILD_DATE,
+      dateModified: route.datePublished || BUILD_DATE,
+      author: {
+        '@type': 'Organization',
+        name: route.author || BUSINESS_INFO.name,
+      },
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      mainEntityOfPage: canonical,
+    });
+  }
+
   return JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': graph,
