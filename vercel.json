@@ -19,6 +19,21 @@
       "source": "/services.php",
       "destination": "/services",
       "permanent": true
+    },
+    {
+      "source": "/portfolio.php",
+      "destination": "/portfolio",
+      "permanent": true
+    },
+    {
+      "source": "/about.php",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/contact.php",
+      "destination": "/contact",
+      "permanent": true
     }
   ],
   "rewrites": [
