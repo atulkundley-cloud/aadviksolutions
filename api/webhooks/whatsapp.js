@@ -3,6 +3,27 @@ import crypto from 'node:crypto';
 const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v21.0';
 const seenMessageIds = new Set();
 
+async function saveMessageToSupabase(record) {
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!supabaseUrl || !serviceKey) return;
+
+  try {
+    await fetch(`${supabaseUrl}/rest/v1/whatsapp_messages`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${serviceKey}`,
+        apikey: serviceKey,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=ignore-duplicates,return=minimal',
+      },
+      body: JSON.stringify(record),
+    });
+  } catch (err) {
+    console.warn('Supabase inbox save failed:', err?.message || err);
+  }
+}
+
 function rememberMessageId(id) {
   if (!id) return false;
   if (seenMessageIds.has(id)) return true;
@@ -272,9 +293,45 @@ export default async function handler(req, res) {
         if (!value) continue;
 
         const phoneNumberId = value.metadata?.phone_number_id || defaultPhoneId;
+        const contactNames = new Map();
+        for (const c of value.contacts || []) {
+          if (c.wa_id && c.profile?.name) {
+            contactNames.set(c.wa_id, c.profile.name);
+          }
+        }
 
         for (const msg of value.messages || []) {
           if (rememberMessageId(msg.id)) continue; // Idempotent dedupe
+
+          const contactName = contactNames.get(msg.from) || null;
+          let inboundBody = '';
+          if (msg.type === 'text') {
+            inboundBody = msg.text?.body || '';
+          } else if (msg.type === 'interactive') {
+            inboundBody =
+              msg.interactive?.button_reply?.title ||
+              msg.interactive?.list_reply?.title ||
+              '[Interactive reply]';
+          } else if (msg.type === 'image') {
+            inboundBody = msg.image?.caption || '[Image received]';
+          } else if (msg.type === 'audio' || msg.type === 'voice') {
+            inboundBody = '[Voice note received]';
+          } else if (msg.type === 'document') {
+            inboundBody = msg.document?.filename || '[Document received]';
+          } else {
+            inboundBody = `[${msg.type || 'message'}]`;
+          }
+
+          await saveMessageToSupabase({
+            wa_message_id: msg.id || null,
+            contact_phone: msg.from,
+            contact_name: contactName,
+            direction: 'inbound',
+            message_type: msg.type || 'text',
+            body: String(inboundBody).slice(0, 4000),
+            source: 'customer',
+            status: 'received',
+          });
 
           // Mark as read if live credentials are set
           if (accessToken && phoneNumberId && msg.id) {
@@ -289,16 +346,46 @@ export default async function handler(req, res) {
 
           const decision = buildReplyForMessage(msg);
           if (decision.kind === 'static') {
-            await sendMetaGraph(phoneNumberId, accessToken, decision.payload).catch((err) => {
-              console.warn('Meta send error:', err?.message || err);
+            const sendRes = await sendMetaGraph(phoneNumberId, accessToken, decision.payload).catch(
+              (err) => {
+                console.warn('Meta send error:', err?.message || err);
+                return { sent: false };
+              }
+            );
+            const outText =
+              decision.payload?.text?.body ||
+              decision.payload?.interactive?.body?.text ||
+              '[Interactive Menu Sent]';
+            await saveMessageToSupabase({
+              wa_message_id: sendRes?.data?.messages?.[0]?.id || null,
+              contact_phone: msg.from,
+              contact_name: contactName,
+              direction: 'outbound',
+              message_type: decision.payload?.type || 'text',
+              body: String(outText).slice(0, 4000),
+              source: 'bot_menu',
+              status: sendRes?.sent ? 'sent' : 'failed',
             });
           } else {
             const aiText = await generateAiReply(decision.text);
-            await sendMetaGraph(phoneNumberId, accessToken, textPayload(msg.from, aiText)).catch(
-              (err) => {
-                console.warn('Meta AI send error:', err?.message || err);
-              }
-            );
+            const sendRes = await sendMetaGraph(
+              phoneNumberId,
+              accessToken,
+              textPayload(msg.from, aiText)
+            ).catch((err) => {
+              console.warn('Meta AI send error:', err?.message || err);
+              return { sent: false };
+            });
+            await saveMessageToSupabase({
+              wa_message_id: sendRes?.data?.messages?.[0]?.id || null,
+              contact_phone: msg.from,
+              contact_name: contactName,
+              direction: 'outbound',
+              message_type: 'text',
+              body: String(aiText).slice(0, 4000),
+              source: 'ai',
+              status: sendRes?.sent ? 'sent' : 'failed',
+            });
           }
         }
       }

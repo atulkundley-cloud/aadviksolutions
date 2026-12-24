@@ -12,6 +12,10 @@ export default async function handler(req, res) {
     meta_phone_number_id: Boolean(process.env.META_PHONE_NUMBER_ID),
     meta_waba_id: Boolean(process.env.META_WABA_ID),
     gemini_ai_replies: Boolean(process.env.GEMINI_API_KEY),
+    inbox_storage: Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+        (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL)
+    ),
   };
 
   const liveReady =
