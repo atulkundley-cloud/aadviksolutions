@@ -1,7 +1,8 @@
 const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v21.0';
 
 function getSupabaseUrl() {
-  return (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  // Prefer VITE_SUPABASE_URL so admin replies write to the exact same project /admin reads from
+  return (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 }
 
 async function verifyAdminRequest(req) {

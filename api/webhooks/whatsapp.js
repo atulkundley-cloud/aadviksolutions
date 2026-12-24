@@ -11,7 +11,8 @@ const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v21.0';
 const seenMessageIds = new Set();
 
 async function saveMessageToSupabase(record) {
-  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  // Prefer VITE_SUPABASE_URL so webhook always writes to the exact same project /admin reads from
+  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (!supabaseUrl || !serviceKey) {
     console.warn('Supabase inbox skipped: missing URL or SUPABASE_SERVICE_ROLE_KEY');
@@ -31,7 +32,7 @@ async function saveMessageToSupabase(record) {
     });
     if (!resp.ok) {
       const errText = await resp.text().catch(() => '');
-      console.error('Supabase inbox save HTTP error:', resp.status, errText);
+      console.error('Supabase inbox save HTTP error:', resp.status, supabaseUrl, errText);
       return { saved: false, status: resp.status, error: errText };
     }
     return { saved: true, status: resp.status };
