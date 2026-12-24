@@ -3,6 +3,24 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/index.php",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/services.php",
+      "has": [{ "type": "query", "key": "service", "value": "web" }],
+      "destination": "/services/website-design-development",
+      "permanent": true
+    },
+    {
+      "source": "/services.php",
+      "destination": "/services",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
