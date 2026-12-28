@@ -177,6 +177,62 @@ export const ServiceDetailPage: React.FC = () => {
           </div>
         </section>
 
+        {/* Local SEO FAQ for Website Design & Development */}
+        {service.slug === 'website-design-development' && (
+          <section className="bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-10 mb-14 shadow-sm">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+              Why Choose Aadvik Solutions for Website Development in Raipur?
+            </h2>
+            <p className="text-sm text-slate-600 mb-6">
+              Based in Professor Colony, Patel Para, Raipur, Chhattisgarh (492001), we build fast, mobile-first, SEO-structured websites connected directly to WhatsApp lead capture and analytics.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                {
+                  q: 'What types of websites do you develop in Raipur?',
+                  a: 'Business websites, React web applications, e-commerce stores, dynamic CMS sites with admin dashboards, landing pages, and self-service websites through our Get Your Website platform.',
+                },
+                {
+                  q: 'Are your websites mobile-friendly and SEO-ready?',
+                  a: 'Yes. Every site includes responsive mobile layouts, clean heading hierarchy, canonical URLs, sitemap.xml, Open Graph sharing banners, and structured data ready for Google Search Console.',
+                },
+                {
+                  q: 'Can you connect my website to WhatsApp Business API?',
+                  a: 'Yes. We integrate click-to-WhatsApp lead flows and Official Meta WhatsApp Cloud API automation so enquiries route instantly to your team.',
+                },
+                {
+                  q: 'Do you also offer an affordable DIY website option?',
+                  a: 'Yes. Small businesses that want to launch quickly can start with our Get Your Website no-code builder starting at ₹999/year.',
+                },
+              ].map((faq) => (
+                <div
+                  key={faq.q}
+                  className="p-5 rounded-2xl bg-slate-50 border border-slate-200/70"
+                >
+                  <h3 className="font-bold text-sm text-slate-900 mb-1.5">{faq.q}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{faq.a}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3 text-xs font-bold">
+              <Link
+                to="/get-your-website"
+                className="text-[#EA580C] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Explore DIY Website Builder</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to="/whatsapp-automation"
+                className="text-[#EA580C] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Connect WhatsApp Automation</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </section>
+        )}
+
         {/* Related Portfolio Case Studies */}
         {relatedProjects.length > 0 && (
           <section className="mb-16">

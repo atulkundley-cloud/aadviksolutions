@@ -12,6 +12,7 @@ export const BUSINESS_INFO = {
   streetAddress: 'Professor Colony, Patel Para',
   addressLocality: 'Raipur',
   addressRegion: 'Chhattisgarh',
+  postalCode: '492001',
   addressCountry: 'IN',
   sameAs: [
     'https://www.instagram.com/aadvik_solutions_raipur/',
@@ -334,17 +335,17 @@ export const OG_ROUTES = [
     path: '/services/website-design-development',
     canonicalPath: '/services/website-design-development',
     indexable: true,
-    priority: '0.9',
-    changefreq: 'monthly',
-    title: 'Website Design & Development Company in Raipur | Aadvik Solutions',
+    priority: '0.95',
+    changefreq: 'weekly',
+    title: 'Website Developer & Web Design Company in Raipur | Aadvik Solutions',
     description:
-      'Custom React websites, e-commerce portals, dynamic CMS admin panels, SEO-ready architecture, and mobile-first responsive web development in Raipur, Chhattisgarh.',
+      'Hire Aadvik Solutions, a trusted website developer and web design company in Raipur, Chhattisgarh. Custom React websites, e-commerce stores, dynamic CMS panels, and SEO-ready business sites built for speed and leads.',
     keywords:
-      'website development company in Raipur, website design Raipur Chhattisgarh, custom web development Raipur, React website developer India, SEO website design Raipur',
+      'best website developer in Raipur, website developer Raipur, website development company in Raipur, web design company Raipur Chhattisgarh, custom React website developer India, ecommerce website developer Raipur, SEO website design Raipur',
     image: '/og/get-your-website.png',
-    imageAlt: 'Website Design & Development by Aadvik Solutions',
+    imageAlt: 'Website Developer & Web Design Company in Raipur — Aadvik Solutions',
     schemaType: 'service',
-    serviceName: 'Website Design & Development',
+    serviceName: 'Website Design & Development in Raipur',
     breadcrumb: 'Website Design & Development',
   },
   {

@@ -39,6 +39,7 @@ function buildJsonLd(route, canonical) {
         streetAddress: BUSINESS_INFO.streetAddress,
         addressLocality: BUSINESS_INFO.addressLocality,
         addressRegion: BUSINESS_INFO.addressRegion,
+        postalCode: BUSINESS_INFO.postalCode,
         addressCountry: BUSINESS_INFO.addressCountry,
       },
     },
@@ -60,6 +61,7 @@ function buildJsonLd(route, canonical) {
         streetAddress: BUSINESS_INFO.streetAddress,
         addressLocality: BUSINESS_INFO.addressLocality,
         addressRegion: BUSINESS_INFO.addressRegion,
+        postalCode: BUSINESS_INFO.postalCode,
         addressCountry: BUSINESS_INFO.addressCountry,
       },
       hasOfferCatalog: {
@@ -242,6 +244,13 @@ ${urlEntries}
 }
 
 const MARKER_RE = /<!-- AADVIK_OG_START -->[\s\S]*?<!-- AADVIK_OG_END -->/;
+const ROOT_RE = /<div id="root"><\/div>/;
+
+function buildFallbackBody(route) {
+  const heading = escapeAttr(route.title.replace(/\s*\|\s*Aadvik Solutions.*$/i, '').trim());
+  const desc = escapeAttr(route.description);
+  return `<div id="root"><main style="max-width:960px;margin:0 auto;padding:48px 20px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.6"><header><a href="/" style="font-weight:800;color:#FF6B00;text-decoration:none;font-size:18px">Aadvik Solutions</a></header><article><h1 style="font-size:32px;margin:20px 0 12px">${heading}</h1><p style="font-size:16px;color:#334155;margin:0 0 24px">${desc}</p><p style="font-size:14px;color:#475569"><strong>Office:</strong> ${escapeAttr(BUSINESS_INFO.streetAddress)}, ${escapeAttr(BUSINESS_INFO.addressLocality)}, ${escapeAttr(BUSINESS_INFO.addressRegion)} ${escapeAttr(BUSINESS_INFO.postalCode)}, India | <strong>Phone:</strong> <a href="tel:${escapeAttr(BUSINESS_INFO.telephone)}">${escapeAttr(BUSINESS_INFO.telephone)}</a></p></article><nav aria-label="Primary links" style="margin-top:24px;display:flex;flex-wrap:wrap;gap:14px;font-size:14px"><a href="/services/website-design-development">Website Development in Raipur</a><a href="/get-your-website">Get Your Website Builder</a><a href="/whatsapp-automation">WhatsApp Business API</a><a href="/business-consulting">Business Consulting</a><a href="/portfolio">Portfolio</a><a href="/blog">Blog</a><a href="/about">About</a><a href="/contact">Contact</a></nav></main></div>`;
+}
 
 if (!MARKER_RE.test(baseHtml)) {
   console.error('Markers AADVIK_OG_START / AADVIK_OG_END missing in dist/index.html');
@@ -251,7 +260,10 @@ if (!MARKER_RE.test(baseHtml)) {
 let generatedCount = 0;
 
 for (const route of OG_ROUTES) {
-  const html = baseHtml.replace(MARKER_RE, buildMetaBlock(route));
+  let html = baseHtml.replace(MARKER_RE, buildMetaBlock(route));
+  if (ROOT_RE.test(html) && route.indexable !== false) {
+    html = html.replace(ROOT_RE, buildFallbackBody(route));
+  }
 
   if (route.path === '/') {
     fs.writeFileSync(BASE_HTML_PATH, html, 'utf8');
