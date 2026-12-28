@@ -5,6 +5,12 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "aadvik.solutions" }],
+      "destination": "https://www.aadvik.solutions/:path*",
+      "permanent": true
+    },
+    {
       "source": "/index.php",
       "destination": "/",
       "permanent": true
