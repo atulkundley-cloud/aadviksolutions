@@ -333,16 +333,21 @@ export const AdminGoogleReviewsPage: React.FC = () => {
             label: 'Google Places API (Auto Sync)',
             ok: flags.live_places_connected,
             hint: 'Add GOOGLE_PLACES_API_KEY + GOOGLE_PLACE_ID',
+            inactiveLabel: 'Needs Keys',
           },
           {
             label: 'Google Business Profile API (Push Replies)',
             ok: flags.live_gbp_connected,
-            hint: 'Add GOOGLE_GBP_* OAuth keys',
+            hint: flags.live_gbp_connected
+              ? 'Connected via GOOGLE_GBP_* OAuth'
+              : 'Awaiting Google approval (Case 5-3455000042383)',
+            inactiveLabel: 'Pending Approval',
           },
           {
             label: 'Gemini AI Auto-Reply Drafting',
             ok: flags.gemini_ai_enabled,
             hint: 'Powered by GEMINI_API_KEY',
+            inactiveLabel: 'Needs Keys',
           },
         ].map((item) => (
           <div
@@ -360,7 +365,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
                   : 'bg-amber-50 text-amber-700 border border-amber-200'
               }`}
             >
-              {item.ok ? 'Active' : 'Needs Keys'}
+              {item.ok ? 'Active' : item.inactiveLabel}
             </span>
           </div>
         ))}
