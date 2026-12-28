@@ -49,6 +49,7 @@ export const AdminLayout: React.FC = () => {
     { label: 'Services', path: '/admin/services', icon: Layers },
     { label: 'Portfolio Projects', path: '/admin/projects', icon: Briefcase },
     { label: 'Testimonials', path: '/admin/testimonials', icon: Star },
+    { label: 'Google Reviews & AI', path: '/admin/google-reviews', icon: Star },
     { label: 'Site Settings & SEO', path: '/admin/settings', icon: Settings },
     { label: 'Inquiries Inbox', path: '/admin/enquiries', icon: Mail },
   ];

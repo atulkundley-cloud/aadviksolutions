@@ -1,9 +1,35 @@
-import React from 'react';
-import { Star, CheckCircle, Quote } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Star, CheckCircle, Quote, ExternalLink } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+
+interface PublicGoogleReview {
+  id: string;
+  reviewer_name: string;
+  reviewer_photo_url: string | null;
+  rating: number;
+  comment: string;
+  owner_reply: string | null;
+  review_time: string;
+}
+
+const REVIEW_SHARE_URL = 'https://g.page/r/CVVx0MWMTtM-EBM/review';
 
 export const TestimonialsSection: React.FC = () => {
   const { testimonials } = useSite();
+  const [googleReviews, setGoogleReviews] = useState<PublicGoogleReview[]>([]);
+  const [avgRating, setAvgRating] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch('/api/google-reviews/sync')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.reviews) && d.reviews.length > 0) {
+          setGoogleReviews(d.reviews.slice(0, 6));
+          setAvgRating(d.average_rating ?? null);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <section className="py-24 relative bg-white border-t border-slate-200/80">
@@ -85,6 +111,81 @@ export const TestimonialsSection: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Live Google Reviews Strip (synced from /admin/google-reviews) */}
+        <div className="mt-16 pt-12 border-t border-slate-200/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <div>
+              <div className="text-[11px] uppercase tracking-widest text-[#EA580C] font-bold mb-1">
+                Verified on Google Maps
+              </div>
+              <h3 className="font-display text-2xl font-extrabold text-slate-900 flex items-center gap-2.5">
+                <span>Google Reviews</span>
+                {avgRating !== null && (
+                  <span className="inline-flex items-center gap-1 text-sm font-bold text-[#EA580C] bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    {avgRating} / 5
+                  </span>
+                )}
+              </h3>
+            </div>
+
+            <a
+              href={REVIEW_SHARE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-[#EA580C] text-white text-xs font-bold transition-colors shadow-sm w-fit"
+            >
+              <Star className="w-3.5 h-3.5 fill-current" />
+              <span>Write a Google Review</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          {googleReviews.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {googleReviews.map((review) => (
+                <div
+                  key={review.id}
+                  className="bg-[#FAFAFA] rounded-2xl p-6 border border-slate-200/80 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-slate-900">
+                        {review.reviewer_name}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-[#FF6B00]">
+                        {[...Array(review.rating)].map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                        ))}
+                      </span>
+                    </div>
+                    {review.comment ? (
+                      <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        &ldquo;{review.comment}&rdquo;
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-500 italic">
+                        Rated {review.rating} out of 5 stars on Google
+                      </p>
+                    )}
+                  </div>
+
+                  {review.owner_reply && (
+                    <div className="pt-3 border-t border-slate-200/70">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA580C] mb-1">
+                        Response from Aadvik Solutions
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {review.owner_reply}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

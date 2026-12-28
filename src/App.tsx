@@ -31,6 +31,7 @@ import { AdminProjects } from './pages/admin/AdminProjects';
 import { AdminTestimonials } from './pages/admin/AdminTestimonials';
 import { AdminEnquiries } from './pages/admin/AdminEnquiries';
 import { AdminOwnWhatsAppPage } from './pages/admin/AdminOwnWhatsAppPage';
+import { AdminGoogleReviewsPage } from './pages/admin/AdminGoogleReviewsPage';
 import { WhatsAppStandaloneApp } from './pages/admin/WhatsAppStandaloneApp';
 
 // New Business Consulting & Growth Intelligence Module
@@ -159,6 +160,7 @@ export const App: React.FC = () => {
                 <Route path="services" element={<AdminServices />} />
                 <Route path="projects" element={<AdminProjects />} />
                 <Route path="testimonials" element={<AdminTestimonials />} />
+                <Route path="google-reviews" element={<AdminGoogleReviewsPage />} />
                 <Route path="enquiries" element={<AdminEnquiries />} />
                 <Route path="whatsapp-live" element={<AdminOwnWhatsAppPage />} />
                 <Route path="automation" element={<AutomateAdminPage />} />
