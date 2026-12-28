@@ -38,6 +38,10 @@
 | `free business health check online` | `/business-consulting/register` | Transactional |
 | `how to run a business health check` | `/blog/business-health-check-before-scaling` | Informational |
 | `custom business software ERP CRM Raipur` | `/business-consulting/products` | Commercial |
+| `how to choose website company Raipur` | `/blog/website-development-company-raipur-guide` | Informational |
+| `digital marketing guide Raipur local SEO` | `/blog/digital-marketing-guide-raipur-businesses` | Informational |
+| `WhatsApp chatbot restaurants clinics real estate` | `/blog/whatsapp-chatbot-use-cases-restaurants-clinics-real-estate` | Informational |
+| `brand identity vs logo design Raipur` | `/blog/brand-identity-guide-for-growing-businesses` | Informational |
 
 ## 4. Real-World Ranking Execution Checklist (No Shortcuts / No Spam)
 1. **Google Business Profile Reviews:** Move from `5` → `25+` real client reviews mentioning the actual service delivered.

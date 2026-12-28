@@ -166,4 +166,166 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
   },
+  {
+    slug: 'website-development-company-raipur-guide',
+    title: 'How to Choose a Website Development Company in Raipur (Practical Checklist)',
+    excerpt:
+      'Evaluating web agencies in Raipur, Chhattisgarh? Check these 7 essentials — mobile speed, SEO architecture, CMS control, WhatsApp integration, and post-launch support.',
+    category: 'Websites & Digital',
+    author: 'Aadvik Solutions Editorial Team',
+    publishedAt: '2026-12-28',
+    readTime: '5 min read',
+    image: '/og/get-your-website.png',
+    imageAlt: 'Website Development Company in Raipur Guide by Aadvik Solutions',
+    ctaLabel: 'Explore Web Development Services',
+    ctaTo: '/services/website-design-development',
+    ctaNote: 'Need a fast, SEO-ready custom React website or admin portal built in Raipur? Talk to our team.',
+    sections: [
+      {
+        heading: 'Start With Your Business Goal, Not Just Aesthetics',
+        paragraphs: [
+          'A good-looking homepage means very little if visitors cannot quickly understand what you offer, trust your brand, and contact you on mobile. Before hiring a website development company in Raipur, define whether your primary goal is local lead generation, portfolio credibility, e-commerce, or a custom workflow portal.',
+        ],
+      },
+      {
+        heading: '7 Things Every Business Website Should Include',
+        paragraphs: [
+          'Compare every agency proposal against this practical baseline so you do not miss critical essentials:',
+        ],
+        bullets: [
+          'Mobile-first responsive layout that loads cleanly on 4G Android devices.',
+          'Proper technical SEO setup: unique page titles, meta descriptions, canonical URLs, sitemap.xml, and structured data.',
+          'Direct WhatsApp and click-to-call buttons positioned clearly above the fold.',
+          'Easy CMS or admin panel so your team can update services, projects, and testimonials anytime.',
+          'HTTPS SSL security, clean navigation, and a clear privacy policy / contact page.',
+          'Real portfolio references rather than generic stock mockups.',
+          'Google Search Console & Analytics tracking setup after launch.',
+        ],
+      },
+      {
+        heading: 'Local Partnership Advantage in Raipur & Chhattisgarh',
+        paragraphs: [
+          'Working with a Raipur-based team makes discovery workshops, photography/content coordination, regional language messaging (Hindi/English/Hinglish), and ongoing campaign alignment much smoother across your website, branding, and WhatsApp automation.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'digital-marketing-guide-raipur-businesses',
+    title: 'Digital Marketing Guide for Raipur Businesses: Google Maps, SEO, Ads & WhatsApp',
+    excerpt:
+      'A practical local growth framework combining Google Business Profile, local SEO, Meta/Google Ads, and fast WhatsApp follow-up for Chhattisgarh businesses.',
+    category: 'Business Growth',
+    author: 'Aadvik Solutions Editorial Team',
+    publishedAt: '2026-12-28',
+    readTime: '6 min read',
+    image: '/og/services.png',
+    imageAlt: 'Digital Marketing Guide for Raipur Businesses by Aadvik Solutions',
+    ctaLabel: 'Explore Performance Marketing',
+    ctaTo: '/services/performance-marketing',
+    ctaNote: 'Combine high-intent Meta & Google Ads with local SEO and fast WhatsApp lead response.',
+    sections: [
+      {
+        heading: 'Step 1: Win Local Visibility on Google Maps First',
+        paragraphs: [
+          'When customers in Raipur search for a nearby service, the Google Maps local pack appears above regular organic links. Keep your Business Name, Address, Phone, and HTTPS Website identical across your Google Business Profile, website, and local directories.',
+          'Ask satisfied customers for genuine reviews mentioning the actual service you delivered, upload real office/project photos, and choose the primary category that matches your main service.',
+        ],
+      },
+      {
+        heading: 'Step 2: Build Focused Service Pages for Local SEO',
+        paragraphs: [
+          'Instead of squeezing every offering onto a single page, create dedicated pages for each core service with clear headings, deliverables, real case studies, and internal links. This helps Google understand which page answers which customer search intent.',
+        ],
+      },
+      {
+        heading: 'Step 3: Pair Paid Ads With Instant Lead Response',
+        paragraphs: [
+          'Meta Ads (Instagram & Facebook) and Google Search Ads generate enquiries quickly — but slow follow-up wastes ad budget. Pairing ads with official WhatsApp Business API welcome menus ensures every new enquiry receives an instant reply while interest is highest.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'whatsapp-chatbot-use-cases-restaurants-clinics-real-estate',
+    title: 'WhatsApp Chatbot Use Cases for Restaurants, Clinics, Real Estate & Retail',
+    excerpt:
+      'See real, practical WhatsApp Business API workflows that reduce manual replies, capture leads cleanly, and improve customer experience across industries.',
+    category: 'WhatsApp Automation',
+    author: 'Aadvik Solutions Editorial Team',
+    publishedAt: '2026-12-28',
+    readTime: '5 min read',
+    image: '/og/whatsapp-automation.png',
+    imageAlt: 'WhatsApp Chatbot Use Cases Across Industries',
+    ctaLabel: 'Try Live Interactive Demo',
+    ctaTo: '/services/whatsapp-automation/demo',
+    ctaNote: 'Test Restaurant, Real Estate, Education, Healthcare, and Retail workflows without registering.',
+    sections: [
+      {
+        heading: 'Restaurants & Cafes',
+        paragraphs: [
+          'Automate menu sharing, table reservation enquiries, catering requests, location pins, and instant responses to operating-hour questions during peak dinner rushes — with clean human handoff for special group bookings.',
+        ],
+      },
+      {
+        heading: 'Hospitals, Clinics & Healthcare',
+        paragraphs: [
+          'Handle appointment booking requests, doctor availability FAQs, clinic directions, and polite automated reminders via approved message templates so reception staff spend less time answering repetitive phone calls.',
+        ],
+      },
+      {
+        heading: 'Real Estate & Property Developers',
+        paragraphs: [
+          'Qualify incoming property leads automatically (budget range, preferred location, residential vs. commercial, site-visit timing), share brochure PDFs, and route serious buyers directly into your sales team inbox.',
+        ],
+      },
+      {
+        heading: 'Retail, Coaching & Service Providers',
+        paragraphs: [
+          'Share product catalogs, answer fee/course enquiries, collect demo bookings, send payment/order notifications, and keep opted-in customers informed about new launches while always honoring STOP opt-out requests.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'brand-identity-guide-for-growing-businesses',
+    title: 'Why Brand Identity Matters More Than Just a Logo for Growing Businesses',
+    excerpt:
+      'Your logo is only the starting point. Learn how typography, color systems, voice, packaging, and consistent digital presentation build lasting customer trust.',
+    category: 'Websites & Digital',
+    author: 'Aadvik Solutions Editorial Team',
+    publishedAt: '2026-12-28',
+    readTime: '4 min read',
+    image: '/og/about.png',
+    imageAlt: 'Brand Identity Guide by Aadvik Solutions',
+    ctaLabel: 'Explore Brand Identity Services',
+    ctaTo: '/services/brand-identity-strategy',
+    ctaNote: 'Build a cohesive visual identity, guidelines manual, and digital presence with Aadvik Solutions.',
+    sections: [
+      {
+        heading: 'A Logo Alone Cannot Carry Your Market Positioning',
+        paragraphs: [
+          'When a prospective customer sees your Instagram ad, visits your website, receives a PDF proposal, and messages you on WhatsApp, inconsistent colors, fonts, or tone create friction. Strong brand identity aligns every touchpoint so customers immediately recognize and trust you.',
+        ],
+      },
+      {
+        heading: 'Core Elements of a Complete Brand System',
+        paragraphs: [
+          'Whether launching a new business in Raipur or refreshing an established company, invest in these foundational assets:',
+        ],
+        bullets: [
+          'Primary, secondary, and icon-only responsive logo variations for web, social, and print.',
+          'Defined color palette and readable typography hierarchy for digital and print collateral.',
+          'Practical brand guidelines document so every designer and vendor stays consistent.',
+          'Packaging, signage, pitch decks, and social media templates built from the same visual DNA.',
+        ],
+      },
+      {
+        heading: 'Consistency Compounds Marketing Performance',
+        paragraphs: [
+          'When your brand looks cohesive across outdoor hoardings, website pages, WhatsApp profiles, and social posts, every campaign reinforces memory and credibility instead of starting from scratch.',
+        ],
+      },
+    ],
+  },
 ];
