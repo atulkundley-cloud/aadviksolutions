@@ -344,6 +344,40 @@ export default async function handler(req, res) {
           }
         }
 
+        // Sync Meta delivery status updates (sent / delivered / read / failed + error reason)
+        // for Aadvik's own +91 75662 45566 inbox!
+        if (Array.isArray(value.statuses) && value.statuses.length > 0) {
+          const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+          const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+          if (supabaseUrl && serviceKey) {
+            for (const st of value.statuses) {
+              const waId = st.id;
+              const statusVal = st.status;
+              if (!waId || !statusVal) continue;
+              const errObj = Array.isArray(st.errors) && st.errors[0] ? st.errors[0] : null;
+              const finalStatus = errObj
+                ? `failed (${errObj.code || ''}: ${String(errObj.title || errObj.message || 'undeliverable').slice(0, 80)})`
+                : statusVal;
+              if (errObj) {
+                console.warn('WA delivery failed for own number:', { waId, to: st.recipient_id, error: errObj });
+              }
+              await fetch(
+                `${supabaseUrl}/rest/v1/whatsapp_messages?wa_message_id=eq.${encodeURIComponent(waId)}`,
+                {
+                  method: 'PATCH',
+                  headers: {
+                    Authorization: `Bearer ${serviceKey}`,
+                    apikey: serviceKey,
+                    'Content-Type': 'application/json',
+                    Prefer: 'return=minimal',
+                  },
+                  body: JSON.stringify({ status: finalStatus.slice(0, 120) }),
+                }
+              ).catch(() => {});
+            }
+          }
+        }
+
         for (const msg of value.messages || []) {
           if (rememberMessageId(msg.id)) continue; // Idempotent dedupe
 
