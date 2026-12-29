@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -6,11 +6,19 @@ import {
   Image as ImageIcon,
   Paperclip,
   PenLine,
+  RefreshCw,
   Send,
   Upload,
   X,
 } from 'lucide-react';
 import { supabase, uploadAssetFile } from '../../lib/supabase';
+
+interface ApprovedTemplate {
+  name: string;
+  language: string;
+  category: string;
+  body_preview: string;
+}
 
 interface SendResult {
   phone: string;
@@ -33,11 +41,18 @@ function parsePhonesFromText(raw: string): string[] {
 }
 
 export const WhatsAppBulkComposer: React.FC<{ onSent?: () => void }> = ({ onSent }) => {
+  const [mode, setMode] = useState<'template' | 'free'>('template');
   const [numbersInput, setNumbersInput] = useState('');
   const [messageText, setMessageText] = useState('');
   const [rewriting, setRewriting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
+
+  // Approved Meta templates state
+  const [templates, setTemplates] = useState<ApprovedTemplate[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [selectedTpl, setSelectedTpl] = useState('hello_world');
+  const [tplParamsInput, setTplParamsInput] = useState('');
 
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaType, setMediaType] = useState<'image' | 'document' | ''>('');
@@ -49,14 +64,50 @@ export const WhatsAppBulkComposer: React.FC<{ onSent?: () => void }> = ({ onSent
 
   const parsedRecipients = useMemo(() => parsePhonesFromText(numbersInput), [numbersInput]);
 
-  const getToken = async () => {
+  const getToken = useCallback(async () => {
     if (!supabase) throw new Error('Supabase session unavailable.');
     const {
       data: { session },
     } = await supabase.auth.getSession();
     if (!session?.access_token) throw new Error('Session expired. Please sign in again.');
     return session.access_token;
-  };
+  }, []);
+
+  const loadTemplates = useCallback(async () => {
+    setLoadingTemplates(true);
+    try {
+      const token = await getToken();
+      const resp = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: 'list_templates' }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data.ok && Array.isArray(data.templates)) {
+        setTemplates(data.templates);
+        if (data.templates.length > 0 && !data.templates.some((t: ApprovedTemplate) => t.name === selectedTpl)) {
+          setSelectedTpl(data.templates[0].name);
+        }
+      }
+    } catch {
+      // Non-fatal fallback
+    } finally {
+      setLoadingTemplates(false);
+    }
+  }, [getToken, selectedTpl]);
+
+  useEffect(() => {
+    loadTemplates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const activeTemplateObj = useMemo(
+    () => templates.find((t) => t.name === selectedTpl) || null,
+    [templates, selectedTpl]
+  );
 
   const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -134,24 +185,43 @@ export const WhatsAppBulkComposer: React.FC<{ onSent?: () => void }> = ({ onSent
       setErr('Enter at least one valid phone number (comma-separated for multiple).');
       return;
     }
-    if (!messageText.trim() && !mediaUrl) {
+    if (mode === 'free' && !messageText.trim() && !mediaUrl) {
       setErr('Write a message or attach an image/PDF/file.');
+      return;
+    }
+    if (mode === 'template' && !selectedTpl.trim()) {
+      setErr('Select an approved Meta template first.');
       return;
     }
     setSending(true);
     try {
       const token = await getToken();
+      const tplParams = tplParamsInput
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const payload =
+        mode === 'template'
+          ? {
+              recipients: parsedRecipients,
+              template_name: selectedTpl.trim(),
+              template_language: activeTemplateObj?.language || 'en_US',
+              template_params: tplParams,
+            }
+          : {
+              recipients: parsedRecipients,
+              text: messageText.trim(),
+              ...(mediaUrl
+                ? { media_url: mediaUrl, media_type: mediaType || 'document', media_filename: mediaFilename }
+                : {}),
+            };
       const resp = await fetch('/api/whatsapp/send', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          recipients: parsedRecipients,
-          text: messageText.trim(),
-          ...(mediaUrl ? { media_url: mediaUrl, media_type: mediaType || 'document', media_filename: mediaFilename } : {}),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok && !data.results) throw new Error(data.error || 'Send failed.');
@@ -181,8 +251,33 @@ export const WhatsAppBulkComposer: React.FC<{ onSent?: () => void }> = ({ onSent
         </span>
       </div>
 
+      <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+        <button
+          type="button"
+          onClick={() => setMode('template')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+            mode === 'template' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Approved Template (Works Anytime)
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('free')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+            mode === 'free' ? 'bg-[#FF6B00] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Free Message / Media (24h Window)
+        </button>
+      </div>
+
       <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-[11.5px] text-amber-900">
-        <strong>Meta Messaging Policy:</strong> Free-form text/image/PDF messages deliver to customers who messaged <strong>+91 75662 45566</strong> within the last <strong>24 hours</strong> (up to 100 numbers per batch). For older or cold leads, send an approved Meta Template.
+        {mode === 'template' ? (
+          <span><strong>Best for Cold &amp; Bulk Numbers:</strong> Approved Meta Templates deliver immediately even if the customer has never messaged <strong>+91 75662 45566</strong> before.</span>
+        ) : (
+          <span><strong>24-Hour Rule:</strong> Free-form text, image, and PDF messages deliver only to customers who messaged <strong>+91 75662 45566</strong> within the last <strong>24 hours</strong>.</span>
+        )}
       </div>
 
       {msg && (
@@ -234,8 +329,58 @@ export const WhatsAppBulkComposer: React.FC<{ onSent?: () => void }> = ({ onSent
           )}
         </div>
 
-        {/* Message + AI Polish */}
-        <div className="space-y-2">
+        {mode === 'template' ? (
+          <div className="space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold text-slate-700">
+                Select Approved Meta Template
+              </label>
+              <button
+                type="button"
+                onClick={loadTemplates}
+                disabled={loadingTemplates}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                <RefreshCw className={`w-3 h-3 ${loadingTemplates ? 'animate-spin' : ''}`} />
+                <span>Refresh Templates</span>
+              </button>
+            </div>
+            <select
+              value={selectedTpl}
+              onChange={(e) => setSelectedTpl(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold"
+            >
+              {templates.length > 0 ? (
+                templates.map((t) => (
+                  <option key={`${t.name}-${t.language}`} value={t.name}>
+                    {t.name} ({t.language} · {t.category})
+                  </option>
+                ))
+              ) : (
+                <option value="hello_world">hello_world (en_US · Default Meta Test)</option>
+              )}
+            </select>
+            {activeTemplateObj?.body_preview && (
+              <div className="p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 whitespace-pre-wrap">
+                {activeTemplateObj.body_preview}
+              </div>
+            )}
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Body Variables if template uses {'{{1}}, {{2}}'} (comma-separated, optional)
+              </label>
+              <input
+                value={tplParamsInput}
+                onChange={(e) => setTplParamsInput(e.target.value)}
+                placeholder="e.g. Rahul, Aadvik Solutions"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+              />
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Message + AI Polish */}
+            <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-bold text-slate-700">Message Text / Caption</label>
             <button
@@ -318,7 +463,9 @@ export const WhatsAppBulkComposer: React.FC<{ onSent?: () => void }> = ({ onSent
               className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#FF6B00] focus:outline-none"
             />
           )}
-        </div>
+            </div>
+          </>
+        )}
 
         <button
           type="submit"

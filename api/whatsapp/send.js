@@ -92,7 +92,27 @@ async function rewriteMessageWithGemini(draftText) {
   }
 }
 
-function buildMetaPayload({ to, text, mediaUrl, mediaType, mediaFilename }) {
+function buildMetaPayload({ to, text, mediaUrl, mediaType, mediaFilename, templateName, templateLanguage, templateParams }) {
+  if (templateName) {
+    const components = [];
+    if (Array.isArray(templateParams) && templateParams.length > 0) {
+      components.push({
+        type: 'body',
+        parameters: templateParams.map((p) => ({ type: 'text', text: String(p) })),
+      });
+    }
+    return {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to,
+      type: 'template',
+      template: {
+        name: templateName,
+        language: { code: templateLanguage || 'en_US' },
+        ...(components.length > 0 ? { components } : {}),
+      },
+    };
+  }
   const caption = text ? text.slice(0, 1024) : '';
   if (mediaUrl && mediaType === 'image') {
     return {
@@ -145,6 +165,38 @@ export default async function handler(req, res) {
     }
   }
 
+  // Action 0: Fetch live Approved Meta Templates from Aadvik's WABA
+  if (body?.action === 'list_templates') {
+    const accessToken = process.env.META_ACCESS_TOKEN || '';
+    const wabaId = process.env.META_WABA_ID || '';
+    if (!accessToken || !wabaId) {
+      return res.status(503).json({ ok: false, error: 'META_ACCESS_TOKEN or META_WABA_ID not configured.' });
+    }
+    const tResp = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(wabaId)}/message_templates?limit=100`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    const tData = await tResp.json().catch(() => ({}));
+    if (!tResp.ok) {
+      return res.status(tResp.status || 502).json({
+        ok: false,
+        error: tData?.error?.message || 'Failed to load Meta templates.',
+      });
+    }
+    const templates = (Array.isArray(tData.data) ? tData.data : [])
+      .filter((t) => String(t.status || '').toUpperCase() === 'APPROVED')
+      .map((t) => {
+        const bodyComp = (t.components || []).find((c) => c.type === 'BODY');
+        return {
+          name: t.name,
+          language: t.language || 'en_US',
+          category: t.category || 'UTILITY',
+          body_preview: bodyComp?.text || '',
+        };
+      });
+    return res.status(200).json({ ok: true, templates });
+  }
+
   // Action 1: AI Rewrite / Polish draft message
   if (body?.action === 'rewrite') {
     const draft = String(body?.text || '').trim();
@@ -154,12 +206,17 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, rewritten: out.rewritten });
   }
 
-  // Action 2: Single or Bulk Send (supports optional image/PDF/document attachment)
+  // Action 2: Single or Bulk Send (supports text, image/PDF/document, or Approved Meta Template)
   const text = String(body?.text || '').trim();
   const contactName = body?.contact_name ? String(body.contact_name).slice(0, 120) : null;
   const mediaUrl = String(body?.media_url || '').trim();
   const mediaType = body?.media_type === 'image' ? 'image' : body?.media_type === 'document' ? 'document' : '';
   const mediaFilename = String(body?.media_filename || '').trim().slice(0, 120);
+  const templateName = String(body?.template_name || '').trim();
+  const templateLanguage = String(body?.template_language || 'en_US').trim();
+  const templateParams = Array.isArray(body?.template_params)
+    ? body.template_params.map((p) => String(p || '').trim()).filter(Boolean)
+    : [];
 
   if (mediaUrl && !/^https:\/\//i.test(mediaUrl)) {
     return res.status(400).json({ ok: false, error: 'Attachment URL must be a public HTTPS link.' });
@@ -176,8 +233,8 @@ export default async function handler(req, res) {
   if (recipients.length === 0) {
     return res.status(400).json({ ok: false, error: 'At least one valid phone number is required.' });
   }
-  if (!text && !mediaUrl) {
-    return res.status(400).json({ ok: false, error: 'Message text or attachment is required.' });
+  if (!templateName && !text && !mediaUrl) {
+    return res.status(400).json({ ok: false, error: 'Message text, attachment, or approved template is required.' });
   }
 
   const accessToken = process.env.META_ACCESS_TOKEN || '';
@@ -196,7 +253,16 @@ export default async function handler(req, res) {
   let failedCount = 0;
 
   for (const to of recipients) {
-    const payload = buildMetaPayload({ to, text, mediaUrl, mediaType, mediaFilename });
+    const payload = buildMetaPayload({
+      to,
+      text,
+      mediaUrl,
+      mediaType,
+      mediaFilename,
+      templateName,
+      templateLanguage,
+      templateParams,
+    });
     try {
       const metaResp = await fetch(
         `https://graph.facebook.com/${GRAPH_VERSION}/${phoneNumberId}/messages`,
@@ -220,7 +286,9 @@ export default async function handler(req, res) {
       results.push({ phone: to, ok, wa_message_id: waMessageId, error: errMsg });
 
       if (supabaseUrl && serviceKey) {
-        const logBody = mediaUrl
+        const logBody = templateName
+          ? `[Template: ${templateName}]${templateParams.length ? ` (${templateParams.join(', ')})` : ''}`
+          : mediaUrl
           ? `[${mediaType === 'image' ? 'Image' : `File: ${mediaFilename || 'document'}`}] ${text || mediaUrl}`
           : text;
         await fetch(`${supabaseUrl}/rest/v1/whatsapp_messages`, {
@@ -236,7 +304,7 @@ export default async function handler(req, res) {
             contact_phone: to,
             contact_name: recipients.length === 1 ? contactName : null,
             direction: 'outbound',
-            message_type: mediaUrl ? mediaType : 'text',
+            message_type: templateName ? 'template' : mediaUrl ? mediaType : 'text',
             body: logBody.slice(0, 4000),
             source: 'admin',
             status: ok ? 'sent' : 'failed',
