@@ -83,14 +83,19 @@ export default async function handler(req, res) {
     return res.status(503).json({ ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY not configured.' });
   }
 
-  const gbpAccount = process.env.GOOGLE_GBP_ACCOUNT_ID;
-  const gbpLocation = process.env.GOOGLE_GBP_LOCATION_ID;
+  let gbpAccount = (process.env.GOOGLE_GBP_ACCOUNT_ID || '').replace(/^accounts\//, '').trim();
+  let gbpLocation = (process.env.GOOGLE_GBP_LOCATION_ID || '').replace(/^locations\//, '').trim();
   let pushedToGoogle = false;
   let gbpNote = '';
 
+  const hasOAuth = Boolean(
+    process.env.GOOGLE_GBP_CLIENT_ID &&
+      process.env.GOOGLE_GBP_CLIENT_SECRET &&
+      process.env.GOOGLE_GBP_REFRESH_TOKEN
+  );
+
   const canPushGbp = Boolean(
-    gbpAccount &&
-      gbpLocation &&
+    hasOAuth &&
       googleReviewId &&
       !googleReviewId.startsWith('manual_') &&
       !googleReviewId.startsWith('places_')
@@ -99,23 +104,44 @@ export default async function handler(req, res) {
   if (canPushGbp) {
     const token = await getGbpAccessToken();
     if (token) {
-      const endpoint = `https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(gbpAccount)}/locations/${encodeURIComponent(gbpLocation)}/reviews/${encodeURIComponent(googleReviewId)}/reply`;
-      const gbpResp =
-        req.method === 'DELETE'
-          ? await fetch(endpoint, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
-          : await fetch(endpoint, {
-              method: 'PUT',
-              headers: {
-                Authorization: `Bearer ${token}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ comment: replyText }),
-            });
-      if (gbpResp.ok) {
-        pushedToGoogle = true;
+      if (!gbpAccount) {
+        const accResp = await fetch('https://mybusinessaccountmanagement.googleapis.com/v1/accounts', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const accData = await accResp.json().catch(() => ({}));
+        if (accData.accounts?.[0]?.name) gbpAccount = accData.accounts[0].name.replace(/^accounts\//, '');
+      }
+      if (gbpAccount && !gbpLocation) {
+        const locResp = await fetch(
+          `https://mybusinessbusinessinformation.googleapis.com/v1/accounts/${encodeURIComponent(gbpAccount)}/locations?readMask=name,title`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const locData = await locResp.json().catch(() => ({}));
+        const locs = Array.isArray(locData.locations) ? locData.locations : [];
+        const matched = locs.find((l) => String(l.title || '').toLowerCase().includes('aadvik')) || locs[0];
+        if (matched?.name) gbpLocation = matched.name.split('/').pop();
+      }
+      if (gbpAccount && gbpLocation) {
+        const endpoint = `https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(gbpAccount)}/locations/${encodeURIComponent(gbpLocation)}/reviews/${encodeURIComponent(googleReviewId)}/reply`;
+        const gbpResp =
+          req.method === 'DELETE'
+            ? await fetch(endpoint, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+            : await fetch(endpoint, {
+                method: 'PUT',
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ comment: replyText }),
+              });
+        if (gbpResp.ok) {
+          pushedToGoogle = true;
+        } else {
+          const err = await gbpResp.text().catch(() => '');
+          gbpNote = `Saved locally; Google GBP API returned ${gbpResp.status}: ${err.slice(0, 140)}`;
+        }
       } else {
-        const err = await gbpResp.text().catch(() => '');
-        gbpNote = `Saved locally; Google GBP API returned ${gbpResp.status}: ${err.slice(0, 140)}`;
+        gbpNote = 'Saved locally; could not auto-detect GBP Account/Location ID.';
       }
     }
   } else {
