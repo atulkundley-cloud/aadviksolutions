@@ -2,17 +2,17 @@ const VERIFIED_KB = [
   {
     match: ['website', 'site', 'template', 'subdomain', 'build', 'web'],
     title: 'Get Your Website',
-    text: 'Create a professional business website in minutes with no coding at /get-your-website. 12 distinct templates across 10 industries (Restaurant, Corporate, Travel, Real Estate, Construction, Education, Portfolio, Salon, Hotel, Event). Simple 5-step form wizard, live desktop/tablet/mobile preview, and publishing on businessname.aadvik.solutions. Sample configurable plans: Starter ₹999/yr (1 site), Business ₹1,999/yr (2 sites), Professional ₹3,999/yr (5 sites).',
+    text: 'Create a professional business website in minutes with no coding at /get-your-website. 12 distinct templates across 10 industries (Restaurant, Corporate, Travel, Real Estate, Construction, Education, Portfolio, Salon, Hotel, Event). Simple step-by-step live preview editor and publishing on businessname.aadvik.solutions. Pricing: ALL categories FREE for 7 days, then ₹499/month.',
   },
   {
     match: ['whatsapp', 'api', 'bot', 'automate', 'chatbot', 'meta', 'broadcast'],
     title: 'WhatsApp Automation & Aadvik Automate',
-    text: 'Official Meta WhatsApp Business Platform / Cloud API integration with Hindi & English AI chatbots, lead capture, follow-ups, approved template campaigns, CRM integration, and shared team inbox. Visit /aadvik-automate to start the 7-day or 1,000-message free trial, or explore the live Vendor Console demo at /services/whatsapp-automation/demo. Official API only — never unofficial WhatsApp Web hacks. Meta conversation charges are billed separately at official rates.',
+    text: 'Official Meta WhatsApp Business Platform / Cloud API integration with Hindi & English AI chatbots, lead capture, follow-ups, approved template campaigns, CRM integration, and shared team inbox. Visit /aadvik-automate to get started or explore the live Vendor Console demo at /services/whatsapp-automation/demo. Pricing: ₹2,499/month platform subscription fee. Meta WhatsApp Business API & template messaging charges are billed separately by Meta.',
   },
   {
     match: ['price', 'pricing', 'plan', 'cost', 'fee', 'budget', 'rate', 'kitna'],
     title: 'Pricing & Plans',
-    text: 'Website Builder (/get-your-website): Starter ₹999/yr, Business ₹1,999/yr, Professional ₹3,999/yr (configurable). Business Consulting (/business-consulting): Free Check ₹0, Insight ₹499, Growth ₹2,999, Transformation starting ₹9,999. Aadvik Automate (/aadvik-automate): 7-day / 1,000-message free trial with live custom quote calculator separating setup, recurring, and Meta charges.',
+    text: 'Get Your Website (/get-your-website): ALL categories FREE for 7 days, then ₹499/month. WhatsApp Business Automation (/aadvik-automate): ₹2,499/month platform subscription (Meta charges separate). Business Consulting (/business-consulting): Free Check ₹0, Insight ₹499, Growth ₹2,999, Transformation starting ₹9,999.',
   },
   {
     match: ['consult', 'health', 'score', 'report', 'audit', 'pdf', 'grow', 'business'],
@@ -130,6 +130,123 @@ async function callGeminiModel(model, apiKey, kbText, history, message) {
   }
 }
 
+const AADVIK_OWN_PHONES = new Set(['7566445566', '7566245566']);
+
+const SERVICE_CLASSIFIERS = [
+  { label: 'WhatsApp Business Automation', terms: ['whatsapp', 'wa api', 'chatbot', 'automation', 'automate', 'broadcast', 'bot', 'auto reply', 'meta api'] },
+  { label: 'Get Your Website (DIY Builder)', terms: ['get your website', 'diy website', 'website builder', 'template', 'subdomain', 'no code', '499'] },
+  { label: 'Website Design & Development', terms: ['website', 'web dev', 'webpage', 'e-commerce', 'ecommerce', 'shopify', 'react', 'site banana', 'website chahiye', 'web'] },
+  { label: 'Business Consulting & Health Check', terms: ['consulting', 'consultant', 'health check', 'audit', 'roadmap', 'business growth', 'business grow'] },
+  { label: 'Brand Identity & Logo Design', terms: ['logo', 'branding', 'brand identity', 'packaging', 'brand'] },
+  { label: 'Social Media Marketing', terms: ['social media', 'instagram', 'facebook', 'reels', 'content', 'smm'] },
+  { label: 'Performance Marketing (Ads)', terms: ['meta ads', 'google ads', 'ads', 'lead generation', 'ppc', 'campaign', 'digital marketing', 'marketing'] },
+  { label: 'Graphic Design', terms: ['graphic', 'poster', 'banner', 'brochure', 'flyer', 'catalogue', 'design', 'creative'] },
+  { label: 'Mobile App / Custom Software', terms: ['mobile app', 'android', 'ios', 'software', 'crm', 'erp', 'app'] },
+  { label: 'Event Management', terms: ['event', 'stage', 'launch', 'summit', 'wedding'] },
+  { label: 'Outdoor Advertising', terms: ['outdoor', 'hoarding', 'billboard', 'flex', 'gantry'] },
+  { label: 'Printing Solutions', terms: ['print', 'printing', 'visiting card', 'box'] },
+];
+
+function extractPhoneNumber(text) {
+  const matches = String(text || '').match(/(?:\+?91[\s-]?)?0?[6-9]\d[\d\s-]{7,11}\d/g) || [];
+  for (const raw of matches) {
+    const digits = raw.replace(/\D/g, '');
+    const last10 = digits.length >= 10 ? digits.slice(-10) : '';
+    if (last10.length === 10 && /^[6-9]/.test(last10) && !AADVIK_OWN_PHONES.has(last10)) {
+      return `+91 ${last10.slice(0, 5)} ${last10.slice(5)}`;
+    }
+  }
+  return null;
+}
+
+function extractEmail(text) {
+  const m = String(text || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  return m ? m[0].toLowerCase() : '';
+}
+
+function extractName(text) {
+  const patterns = [
+    /(?:my name is|i am|i'm|this is|naam)\s+([A-Za-z][A-Za-z\s]{1,30})/i,
+    /(?:main|mera naam)\s+([A-Za-z][A-Za-z\s]{1,30})(?:\s+hai|\s+hoon|\s+hu|\s+bol)/i,
+  ];
+  for (const re of patterns) {
+    const m = String(text || '').match(re);
+    if (m && m[1]) {
+      return m[1].trim().split(/\s+/).slice(0, 3).join(' ');
+    }
+  }
+  return '';
+}
+
+function detectRequiredService(conversationText) {
+  const lower = String(conversationText || '').toLowerCase();
+  for (const s of SERVICE_CLASSIFIERS) {
+    if (s.terms.some((t) => lower.includes(t))) return s.label;
+  }
+  return 'General Enquiry (Aadvik AI)';
+}
+
+async function createAdminEnquiryFromAi({ phone, email, name, service, message, history }) {
+  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
+  if (!supabaseUrl || !apiKey) return { created: false, reason: 'missing_supabase_env' };
+
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    apikey: apiKey,
+    'Content-Type': 'application/json',
+  };
+
+  // Dedupe: skip if same phone already created a new AI lead in the last 10 minutes
+  try {
+    const sinceIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const checkResp = await fetch(
+      `${supabaseUrl}/rest/v1/contact_enquiries?phone=eq.${encodeURIComponent(phone)}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=1`,
+      { headers }
+    );
+    if (checkResp.ok) {
+      const existing = await checkResp.json().catch(() => []);
+      if (Array.isArray(existing) && existing.length > 0) {
+        return { created: false, duplicate: true };
+      }
+    }
+  } catch {
+    // Non-fatal dedupe check
+  }
+
+  const contextLines = (Array.isArray(history) ? history : [])
+    .slice(-4)
+    .map((h) => `${h.role === 'assistant' ? 'AI' : 'Visitor'}: ${String(h.content || '').slice(0, 180)}`);
+  contextLines.push(`Visitor: ${String(message).slice(0, 300)}`);
+
+  const summaryMessage =
+    `[Auto-captured via Aadvik AI Chat]\n` +
+    `Detected Service: ${service}\n` +
+    `Phone: ${phone}\n` +
+    (email ? `Email: ${email}\n` : '') +
+    `\nRecent Chat:\n${contextLines.join('\n')}`;
+
+  try {
+    const insertResp = await fetch(`${supabaseUrl}/rest/v1/contact_enquiries`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        name: name || 'Aadvik AI Lead',
+        email: email || 'ai-lead@aadvik.solutions',
+        phone,
+        service,
+        message: summaryMessage.slice(0, 2000),
+        status: 'new',
+        created_at: new Date().toISOString(),
+      }),
+    });
+    return { created: insertResp.ok, status: insertResp.status };
+  } catch (err) {
+    console.warn('Aadvik AI enquiry capture failed:', err?.message || err);
+    return { created: false, error: err?.message || String(err) };
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -141,6 +258,48 @@ export default async function handler(req, res) {
   const history = Array.isArray(body.history) ? body.history : [];
   const lower = message.toLowerCase().trim();
   const topKb = VERIFIED_KB.find((k) => k.match.some((m) => lower.includes(m))) || VERIFIED_KB[4];
+
+  // Auto-capture lead in Admin (/admin/enquiries) whenever a visitor shares their phone number!
+  const detectedPhone = extractPhoneNumber(message);
+  let leadCaptured = null;
+  if (detectedPhone) {
+    const fullConvoText = [
+      ...history.filter((h) => h.role !== 'assistant').map((h) => h.content || ''),
+      message,
+    ].join(' ');
+    const detectedService = detectRequiredService(fullConvoText);
+    const detectedEmail = extractEmail(fullConvoText);
+    const detectedName = extractName(fullConvoText);
+
+    const saveResult = await createAdminEnquiryFromAi({
+      phone: detectedPhone,
+      email: detectedEmail,
+      name: detectedName,
+      service: detectedService,
+      message,
+      history,
+    });
+    leadCaptured = {
+      phone: detectedPhone,
+      service: detectedService,
+      name: detectedName || undefined,
+      saved: Boolean(saveResult.created || saveResult.duplicate),
+    };
+
+    const isHinglish = /\b(hai|hain|kya|kaise|kitna|chahiye|batao|karna|mera|meri|mere|hum|aap|ji|namaste|call|baat|contact)\b/.test(fullConvoText.toLowerCase());
+    const confirmReply = isHinglish
+      ? `Shukriya ji! Maine aapka number ${detectedPhone} aur ${detectedService} ki requirement hamari team ke paas Admin panel mein register kar di hai. Hamari team jaldi hi aapse call ya WhatsApp par sampark karegi! Kya aapko iske alawa kuch aur jaanna hai?`
+      : `Thank you! I've logged your inquiry for ${detectedService} with your number ${detectedPhone} for the Aadvik Solutions team. Our team will reach out to you shortly via call or WhatsApp! Is there anything else I can help you with right now?`;
+
+    return res.status(200).json({
+      conversation_id: body.conversation_id || `vc-${Date.now()}`,
+      reply: confirmReply,
+      provider_mode: 'lead_captured',
+      lead_captured: leadCaptured,
+      gemini_configured: Boolean(process.env.GEMINI_API_KEY),
+      sources: [detectedService],
+    });
+  }
 
   // Instant 0ms reply for simple greetings & thanks — no API wait needed!
   if (/^(hi|hello|hey|namaste|hii|helo|good morning|good afternoon|good evening|thanks|thank you|shukriya|dhanyawad)[!.\s]*$/.test(lower)) {
