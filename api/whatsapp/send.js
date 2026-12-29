@@ -307,7 +307,9 @@ export default async function handler(req, res) {
             message_type: templateName ? 'template' : mediaUrl ? mediaType : 'text',
             body: logBody.slice(0, 4000),
             source: 'admin',
-            status: ok ? 'sent' : 'failed',
+            status: ok
+              ? 'sent'
+              : `failed (${metaData?.error?.code || metaResp.status}: ${String(errMsg).slice(0, 75)})`,
           }),
         }).catch(() => {});
       }
