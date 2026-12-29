@@ -14,6 +14,7 @@ import {
   User,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { WhatsAppBulkComposer } from '../../components/admin/WhatsAppBulkComposer';
 
 interface WhatsAppStatusResponse {
   ok: boolean;
@@ -79,7 +80,7 @@ function formatTimeShort(iso: string) {
 }
 
 export const AdminOwnWhatsAppPage: React.FC = () => {
-  const [tab, setTab] = useState<'inbox' | 'status'>('inbox');
+  const [tab, setTab] = useState<'inbox' | 'compose' | 'status'>('inbox');
   const [status, setStatus] = useState<WhatsAppStatusResponse | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [statusError, setStatusError] = useState('');
@@ -274,6 +275,18 @@ export const AdminOwnWhatsAppPage: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => setTab('compose')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+                tab === 'compose'
+                  ? 'bg-[#FF6B00] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Send / Bulk</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setTab('status')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
                 tab === 'status'
@@ -300,6 +313,11 @@ export const AdminOwnWhatsAppPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* SEND / BULK COMPOSE TAB */}
+      {tab === 'compose' && (
+        <WhatsAppBulkComposer onSent={() => loadInbox(true)} />
+      )}
 
       {/* LIVE INBOX TAB */}
       {tab === 'inbox' && (
