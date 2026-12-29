@@ -259,101 +259,71 @@ export const AadvikAutomatePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. SERVICE SELECTION & LIVE PRICING (Dynamic from Backend / Admin Config) */}
-      <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18 scroll-mt-20">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#EA580C]">Configurable Pricing</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-950 mt-1">
-              Build Your Automation Plan
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">Prices are managed live in Super Admin. Meta conversation charges are billed separately.</p>
-          </div>
-          <div className="inline-flex p-1 rounded-xl bg-white border border-slate-200">
-            <button onClick={() => setCycle('monthly')} className={`px-4 py-1.5 rounded-lg text-xs font-bold ${cycle === 'monthly' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>Monthly</button>
-            <button onClick={() => setCycle('annual')} className={`px-4 py-1.5 rounded-lg text-xs font-bold ${cycle === 'annual' ? 'bg-[#FF6B00] text-white' : 'text-slate-600'}`}>Annual (Save 16%)</button>
-          </div>
+      {/* 4. SINGLE TRANSPARENT PLATFORM PRICING (₹2,499/month, Meta charges separate) */}
+      <section id="pricing" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-20">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#EA580C]">Simple SaaS Pricing</p>
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-950 mt-1">
+            One Platform. ₹2,499/Month.
+          </h2>
+          <p className="text-sm text-slate-600 mt-2">
+            Everything your business needs to automate WhatsApp in one isolated dashboard.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 space-y-6">
-            {/* Bundles */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {catalog.bundles.map((b: any) => {
-                const active = selectionMode === 'bundle' && selectedBundle === b.slug;
-                return (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => { setSelectionMode('bundle'); setSelectedBundle(b.slug); }}
-                    className={`text-left rounded-2xl p-5 border transition-colors ${active ? 'border-[#FF6B00] bg-orange-50/40 ring-1 ring-[#FF6B00]/25' : 'border-slate-200 bg-white hover:border-slate-300'}`}
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-sm text-slate-950">{b.name}</span>
-                      {b.is_popular ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF6B00] text-white">Popular</span> : null}
-                    </div>
-                    <p className="text-xs text-slate-600 mt-1.5">{b.description}</p>
-                    <p className="font-display text-xl font-bold text-slate-950 mt-3">
-                      ₹{Number(cycle === 'annual' ? b.annual_price : b.monthly_price).toLocaleString('en-IN')}
-                      <span className="text-xs text-slate-500 font-normal"> / {cycle === 'annual' ? 'yr' : 'mo'}</span>
-                    </p>
-                    <p className="text-[11px] text-slate-500 mt-1">+ ₹{Number(b.setup_price).toLocaleString('en-IN')} one-time setup</p>
-                  </button>
-                );
-              })}
+        <div className="bg-white rounded-3xl border-2 border-[#FF6B00] shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+          <div className="md:col-span-7 p-8 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-xs font-bold text-[#EA580C]">
+              WhatsApp Business Automation — Full Platform Access
             </div>
-
-            {/* Individual Services */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-                  <Layers className="w-4 h-4 text-[#FF6B00]" /> Or Pick Individual Services
-                </h3>
-                <span className="text-xs text-slate-500">{selectionMode === 'custom' ? `${selectedServices.length} selected` : 'Bundle mode active'}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {catalog.services.map((s: any) => {
-                  const checked = selectionMode === 'custom' && selectedServices.includes(s.slug);
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => toggleSvc(s.slug)}
-                      className={`text-left p-3 rounded-xl border text-xs transition-colors flex items-start gap-2.5 ${checked ? 'border-[#FF6B00] bg-orange-50/50' : 'border-slate-200 hover:border-slate-300'}`}
-                    >
-                      <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${checked ? 'text-[#FF6B00]' : 'text-slate-300'}`} />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold text-slate-900">{s.name}</p>
-                        <p className="text-slate-500 mt-0.5">₹{cycle === 'annual' ? s.annual_price : s.monthly_price}/{cycle === 'annual' ? 'yr' : 'mo'} · Setup ₹{s.setup_price}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex items-baseline gap-2">
+              <span className="font-display text-5xl font-extrabold text-slate-950">₹2,499</span>
+              <span className="text-sm font-semibold text-slate-500">/ month</span>
             </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-medium text-slate-700">
+              {[
+                'Isolated Business Dashboard',
+                'Own WhatsApp Cloud API Number',
+                'Automated Welcome & Away Replies',
+                'Keyword & FAQ Auto Replies',
+                'Visual Automation Builder',
+                'Interactive Chatbot Flows',
+                'Contacts CRM & CSV Import',
+                'Meta Template Campaigns',
+                'Live Shared Chat Inbox',
+                'Analytics & Delivery Logs',
+              ].map((feat) => (
+                <li key={feat} className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Live Quote Summary */}
-          <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-6 sticky top-24 space-y-4">
-            <h3 className="font-bold text-lg text-slate-950">Live Pricing Summary</h3>
-            {quote && (
-              <div className="space-y-2.5 text-xs border-b border-slate-100 pb-4">
-                <div className="flex justify-between"><span className="text-slate-600">One-time Setup Charge</span><span className="font-bold">₹{Number(quote.setup_charge).toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between"><span className="text-slate-600">Recurring ({cycle})</span><span className="font-bold">₹{Number(quote.recurring_charge).toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between"><span className="text-slate-600">Included Messages</span><span className="font-bold text-emerald-700">{Number(quote.included_messages).toLocaleString('en-IN')} / mo</span></div>
-                <div className="flex justify-between"><span className="text-slate-600">GST (18%)</span><span className="font-bold">₹{Number(quote.gst_amount).toLocaleString('en-IN')}</span></div>
-                <div className="flex justify-between text-base font-bold text-slate-950 pt-2 border-t border-slate-100">
-                  <span>After Trial Payable</span>
-                  <span>₹{Number(quote.total_payable).toLocaleString('en-IN')}</span>
-                </div>
-              </div>
-            )}
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              <strong>Today: ₹0</strong> — Start your 7-day or 1,000-message free trial first. Meta WhatsApp conversation charges are billed separately at official Meta rates.
-            </p>
-            <Button variant="primary" size="lg" className="w-full" onClick={handleStartTrial}>
-              Start 7-Day Free Trial <ArrowRight className="w-4 h-4" />
-            </Button>
+          <div className="md:col-span-5 bg-slate-950 text-white p-8 flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-orange-400">
+                Important Billing Notice
+              </p>
+              <p className="text-xs text-slate-200 leading-relaxed">
+                <strong>₹2,499/month</strong> is Aadvik Solutions&apos; <strong>platform subscription fee only</strong>.
+              </p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Meta WhatsApp Business API charges, template messaging charges, and applicable Meta taxes are <strong>billed separately by Meta</strong> — never combined with your Aadvik subscription.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <Button variant="primary" size="lg" className="w-full" onClick={() => navigate('/aadvik-automate/onboarding')}>
+                Get Started <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+              <Link
+                to="/aadvik-automate/dashboard"
+                className="block text-center text-xs font-semibold text-slate-300 hover:text-white underline underline-offset-4"
+              >
+                Already subscribed? Open Client Dashboard →
+              </Link>
+            </div>
           </div>
         </div>
       </section>

@@ -1,203 +1,418 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
-import { useBgiAuth } from '../../context/BgiAuthContext';
-import { automateApi, DEFAULT_AUTOMATE_CATALOG } from '../../lib/automateApi';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  CreditCard,
+  ShieldCheck,
+  Smartphone,
+  User,
+} from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { saasApi } from '../../lib/saasApi';
 import { Button } from '../../components/ui/Button';
 
 const STEPS = [
-  'Business Info',
-  'Select Industry',
-  'Select Services',
-  'Connect Meta API',
-  'Business Profile',
-  'Upload FAQs / KB',
-  'Test Automation',
-  'Activate Trial',
+  { num: 1, label: 'Account', icon: User },
+  { num: 2, label: 'Business Profile', icon: Building2 },
+  { num: 3, label: 'Subscription', icon: CreditCard },
+  { num: 4, label: 'Connect WhatsApp', icon: Smartphone },
 ];
 
 export const AutomateOnboardingPage: React.FC = () => {
-  const { user, loading: authLoading } = useBgiAuth();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const [step, setStep] = useState(1);
-  const [catalog, setCatalog] = useState<any>(DEFAULT_AUTOMATE_CATALOG);
-  const [form, setForm] = useState({
-    business_name: '',
-    phone: '',
-    website: '',
-    industry: 'Restaurant',
-    selected_services: (params.get('services') || 'official-cloud-api,ai-chatbot,lead-generation').split(',').filter(Boolean),
-    selected_bundle_slug: params.get('bundle') || 'ai-sales-engine',
-    billing_cycle: (params.get('cycle') === 'annual' ? 'annual' : 'monthly') as 'monthly' | 'annual',
-    waba_id: '',
-    phone_number_id: '',
-    display_phone: '',
-    description: '',
-  });
-  const [kbTitle, setKbTitle] = useState('');
-  const [kbContent, setKbContent] = useState('');
-  const [kbList, setKbList] = useState<any[]>([]);
-  const [otpPreview, setOtpPreview] = useState('');
+  const [sessionUser, setSessionUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+  const [price, setPrice] = useState(2499);
+  const [metaNote, setMetaNote] = useState(
+    '₹2,499/month is Aadvik Solutions platform subscription fee. Meta WhatsApp Business API & template messaging charges are billed separately by Meta.'
+  );
+  const [upiId, setUpiId] = useState('');
+
+  // Step 1: Account signup / login
+  const [authMode, setAuthMode] = useState<'signup' | 'login'>('signup');
+  const [ownerName, setOwnerName] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+
+  // Step 2: Business profile
+  const [industry, setIndustry] = useState('Retail');
+  const [website, setWebsite] = useState('');
+  const [description, setDescription] = useState('');
+
+  // Step 3: Manual payment ref
+  const [paymentRef, setPaymentRef] = useState('');
+
+  // Step 4: Meta WhatsApp Cloud API credentials (encrypted server-side)
+  const [metaBusinessId, setMetaBusinessId] = useState('');
+  const [wabaId, setWabaId] = useState('');
+  const [phoneNumberId, setPhoneNumberId] = useState('');
+  const [accessToken, setAccessToken] = useState('');
 
   useEffect(() => {
-    document.title = 'Onboarding Wizard — Aadvik Automate';
-    if (!authLoading && !user) {
-      navigate('/business-consulting/register');
+    document.title = 'Onboarding — WhatsApp Business Automation | Aadvik Solutions';
+    saasApi
+      .publicSettings()
+      .then((d) => {
+        if (d.settings?.default_monthly_price) setPrice(Number(d.settings.default_monthly_price));
+        if (d.settings?.meta_charges_note) setMetaNote(d.settings.meta_charges_note);
+        if (d.settings?.manual_upi_id) setUpiId(d.settings.manual_upi_id);
+      })
+      .catch(() => {});
+
+    (async () => {
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (session?.user) {
+        setSessionUser(session.user);
+        setEmail(session.user.email || '');
+        setStep(2);
+      }
+      setLoading(false);
+    })();
+  }, []);
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) {
+      setErr('Authentication service is unavailable.');
       return;
     }
-    automateApi.getCatalog().then(setCatalog).catch(() => {});
-    if (user) {
-      automateApi.getDashboard().then((d) => {
-        if (d.tenant?.business_name) {
-          setForm((f) => ({ ...f, business_name: d.tenant.business_name, phone: d.tenant.phone || f.phone, industry: d.tenant.industry || f.industry }));
+    setBusy(true);
+    setErr('');
+    setMsg('');
+    try {
+      if (authMode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: ownerName.trim(), business_name: businessName.trim(), phone: phone.trim() },
+          },
+        });
+        if (error) throw error;
+        if (data.session?.user) {
+          setSessionUser(data.session.user);
+          await saasApi.saveOnboarding({
+            business_name: businessName.trim(),
+            owner_name: ownerName.trim(),
+            phone: phone.trim(),
+            email: email.trim(),
+            onboarding_step: 2,
+          });
+          setStep(2);
+          setMsg('Workspace created! Now add your business details.');
+        } else {
+          setMsg('Account created! Please confirm your email link, then sign in here.');
+          setAuthMode('login');
         }
-        setKbList(d.knowledge_base || []);
-      }).catch(() => {});
-    }
-  }, [user, authLoading, navigate]);
-
-  const saveAndNext = async () => {
-    setBusy(true);
-    try {
-      await automateApi.saveOnboarding({ ...form, onboarding_step: Math.min(8, step + 1) });
-      setStep((s) => Math.min(8, s + 1));
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) throw error;
+        setSessionUser(data.user);
+        setStep(2);
+        setMsg('Signed in! Complete your workspace setup below.');
+      }
+    } catch (e: any) {
+      setErr(e?.message || 'Authentication failed.');
     } finally {
       setBusy(false);
     }
   };
 
-  const activate = async () => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
     setBusy(true);
+    setErr('');
+    setMsg('');
     try {
-      await automateApi.saveOnboarding({ ...form, onboarding_step: 8 });
-      await automateApi.activateTrial();
-      navigate('/aadvik-automate/dashboard');
+      await saasApi.saveOnboarding({
+        business_name: businessName.trim() || undefined,
+        owner_name: ownerName.trim() || undefined,
+        industry,
+        phone: phone.trim() || undefined,
+        website: website.trim(),
+        description: description.trim(),
+        onboarding_step: 3,
+      });
+      setStep(3);
+      setMsg('Business profile saved!');
+    } catch (e: any) {
+      setErr(e?.message || 'Failed to save profile.');
     } finally {
       setBusy(false);
     }
   };
 
-  if (authLoading || !user) return <div className="min-h-screen pt-32 text-center text-sm text-slate-500">Loading onboarding...</div>;
+  const handlePaymentSubmit = async () => {
+    setBusy(true);
+    setErr('');
+    setMsg('');
+    try {
+      await saasApi.submitManualPayment(paymentRef.trim() || 'Onboarding subscription request');
+      await saasApi.saveOnboarding({ onboarding_step: 4 });
+      setStep(4);
+      setMsg('Subscription request submitted! Super Admin will verify & activate your plan. You can connect WhatsApp now.');
+    } catch (e: any) {
+      setErr(e?.message || 'Could not submit payment request.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConnectWhatsApp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    setMsg('');
+    try {
+      await saasApi.connectWhatsApp({
+        meta_business_id: metaBusinessId.trim(),
+        waba_id: wabaId.trim(),
+        phone_number_id: phoneNumberId.trim(),
+        access_token: accessToken.trim(),
+        connection_method: 'manual_api',
+      });
+      await saasApi.saveOnboarding({ onboarding_completed: true, onboarding_step: 4 });
+      setAccessToken(''); // Clear plaintext from browser memory immediately
+      setMsg('WhatsApp Business Account verified and securely encrypted! Redirecting to your dashboard...');
+      window.setTimeout(() => navigate('/aadvik-automate/dashboard'), 1200);
+    } catch (e: any) {
+      setErr(e?.message || 'Connection verification failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="min-h-screen pt-32 text-center text-sm text-slate-500">Loading onboarding...</div>;
+  }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pt-24 pb-16 px-4">
-      <div className="max-w-3xl mx-auto space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#EA580C]">Step {step} of 8 · Guided Setup</p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">{STEPS[step - 1]}</h1>
-          <div className="h-2 bg-slate-200 rounded-full overflow-hidden mt-3">
-            <div className="h-full bg-[#FF6B00] transition-all duration-300" style={{ width: `${(step / 8) * 100}%` }} />
-          </div>
+    <div className="min-h-screen bg-[#FAFAFA] pt-24 pb-20 px-4">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="text-center space-y-2">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#EA580C]">
+            Self-Service Onboarding
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-950">
+            Launch Your WhatsApp Automation
+          </h1>
+          <p className="text-sm text-slate-600">
+            ₹{price.toLocaleString('en-IN')}/month platform subscription · Meta charges billed separately
+          </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm">
+        {/* Progress Stepper */}
+        <div className="grid grid-cols-4 gap-2">
+          {STEPS.map((s) => {
+            const Icon = s.icon;
+            const active = step === s.num;
+            const done = step > s.num;
+            return (
+              <div
+                key={s.num}
+                className={`rounded-2xl border p-3 text-center transition-colors ${
+                  active
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : done
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-white text-slate-500 border-slate-200'
+                }`}
+              >
+                <Icon className="w-4 h-4 mx-auto mb-1" />
+                <div className="text-[11px] font-bold">{s.label}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Separate Meta Charges Disclosure */}
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <span>{metaNote}</span>
+        </div>
+
+        {msg && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{msg}</span>
+          </div>
+        )}
+        {err && (
+          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{err}</span>
+          </div>
+        )}
+
+        {/* Step Panels */}
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          {/* STEP 1: Account Creation */}
           {step === 1 && (
-            <div className="space-y-4 text-sm">
-              <input placeholder="Business Name *" value={form.business_name} onChange={(e) => setForm({ ...form, business_name: e.target.value })} className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300" />
-              <div className="flex gap-2">
-                <input placeholder="Business Mobile Number *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300" />
-                <Button variant="outline" size="sm" onClick={async () => { const r = await automateApi.sendOtp(form.phone || user.email, 'mobile'); setOtpPreview(r.dev_otp_preview); }}>Send OTP</Button>
-              </div>
-              {otpPreview && <p className="text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">Sandbox OTP Preview: <strong>{otpPreview}</strong></p>}
-              <input placeholder="Website (optional)" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300" />
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {['Restaurant', 'Real Estate', 'Healthcare', 'Education', 'Retail', 'Travel', 'E-commerce', 'Service Provider'].map((ind) => (
-                <button key={ind} type="button" onClick={() => setForm({ ...form, industry: ind })} className={`p-3 rounded-xl border text-xs font-bold ${form.industry === ind ? 'border-[#FF6B00] bg-orange-50 text-slate-950' : 'border-slate-200 text-slate-700'}`}>
-                  {ind}
+            <form onSubmit={handleAuth} className="space-y-4">
+              <div className="flex gap-2 p-1 rounded-xl bg-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('signup')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold ${authMode === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                >
+                  Create Account
                 </button>
-              ))}
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('login')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold ${authMode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                >
+                  Sign In
+                </button>
+              </div>
+
+              {authMode === 'signup' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input required value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Your Full Name *" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                  <input required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Business Name *" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                  <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile Number (+91...) *" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm sm:col-span-2" />
+                </div>
+              )}
+
+              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Business Email *" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <input required type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 6 chars) *" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+                {busy ? 'Please wait...' : authMode === 'signup' ? 'Create My Workspace' : 'Sign In & Continue'}
+                <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Button>
+            </form>
           )}
 
+          {/* STEP 2: Business Profile */}
+          {step === 2 && (
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              <h2 className="font-bold text-lg text-slate-950">Step 2: Business Profile</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Business Name" className="px-3.5 py-2.5 rounded-xl border border-slate-300" />
+                <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white">
+                  {['Retail', 'Restaurant & Cafe', 'Real Estate', 'Healthcare', 'Education & Coaching', 'Travel & Tourism', 'Salon & Beauty', 'Agency / Consulting', 'Manufacturing', 'Other'].map((ind) => (
+                    <option key={ind}>{ind}</option>
+                  ))}
+                </select>
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Business Phone" className="px-3.5 py-2.5 rounded-xl border border-slate-300" />
+                <input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="Website (optional)" className="px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+              <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Briefly describe what your business sells or offers..." className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+                Save &amp; Continue to Subscription <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Button>
+            </form>
+          )}
+
+          {/* STEP 3: Subscription Checkout (₹2,499/month, Meta separate) */}
           {step === 3 && (
-            <div className="space-y-2">
-              {catalog.services.map((s: any) => {
-                const active = form.selected_services.includes(s.slug);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setForm({ ...form, selected_services: active ? form.selected_services.filter((x) => x !== s.slug) : [...form.selected_services, s.slug] })}
-                    className={`w-full text-left p-3 rounded-xl border text-xs flex justify-between items-center ${active ? 'border-[#FF6B00] bg-orange-50/50 font-bold' : 'border-slate-200'}`}
-                  >
-                    <span>{s.name}</span>
-                    <span>₹{s.monthly_price}/mo</span>
-                  </button>
-                );
-              })}
+            <div className="space-y-5">
+              <h2 className="font-bold text-lg text-slate-950">Step 3: Platform Subscription</h2>
+              <div className="p-5 rounded-2xl border-2 border-[#FF6B00] bg-orange-50/40 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="text-sm font-extrabold text-slate-950">WhatsApp Business Automation</div>
+                  <div className="text-xs text-slate-600">Full isolated multi-tenant dashboard · Meta charges separate</div>
+                </div>
+                <div className="font-display text-3xl font-extrabold text-slate-950">
+                  ₹{price.toLocaleString('en-IN')}<span className="text-xs font-normal text-slate-500">/mo</span>
+                </div>
+              </div>
+
+              {upiId && (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                  <strong>UPI ID:</strong> <code className="font-mono font-bold text-slate-900">{upiId}</code> — After paying ₹{price.toLocaleString('en-IN')}, enter your UTR / Transaction Reference below for instant Super Admin verification.
+                </div>
+              )}
+
+              <input
+                value={paymentRef}
+                onChange={(e) => setPaymentRef(e.target.value)}
+                placeholder="UPI / Bank UTR Reference (optional — can complete later)"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              />
+
+              <div className="flex flex-wrap gap-3">
+                <Button variant="outline" size="md" onClick={() => setStep(2)}>
+                  <ArrowLeft className="w-4 h-4 mr-1" /> Back
+                </Button>
+                <Button variant="primary" size="lg" className="flex-1" onClick={handlePaymentSubmit} disabled={busy}>
+                  {busy ? 'Submitting...' : 'Submit & Connect WhatsApp'}
+                  <ArrowRight className="w-4 h-4 ml-1.5" />
+                </Button>
+                <button type="button" onClick={() => setStep(4)} className="text-xs font-bold text-slate-500 hover:text-slate-900 underline px-2">
+                  Skip for now
+                </button>
+              </div>
             </div>
           )}
 
+          {/* STEP 4: Connect Own WhatsApp Business Account */}
           {step === 4 && (
-            <div className="space-y-4 text-xs">
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-emerald-900">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span><strong>Official Meta Embedded Signup Architecture:</strong> We never ask for or store your personal Meta password. Connect using your business-owned WABA ID and Phone Number ID.</span>
+            <form onSubmit={handleConnectWhatsApp} className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-lg text-slate-950">Step 4: Connect Your WhatsApp Business Account</h2>
+                  <p className="text-xs text-slate-600 mt-1">
+                    Credentials are verified directly with Meta Cloud API and stored encrypted (AES-256-GCM). We never share or reuse Aadvik&apos;s own credentials.
+                  </p>
+                </div>
               </div>
-              <input placeholder="Meta WABA ID (optional for trial sandbox)" value={form.waba_id} onChange={(e) => setForm({ ...form, waba_id: e.target.value })} className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300" />
-              <input placeholder="Phone Number ID (optional for trial sandbox)" value={form.phone_number_id} onChange={(e) => setForm({ ...form, phone_number_id: e.target.value })} className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300" />
-              <input placeholder="WhatsApp Display Number (e.g. +91 98XXXXXXXX)" value={form.display_phone} onChange={(e) => setForm({ ...form, display_phone: e.target.value })} className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300" />
-              <p className="text-slate-500">Status will remain <strong>pending_meta_credentials</strong> until live Meta API keys are configured in server env.</p>
-            </div>
-          )}
 
-          {step === 5 && (
-            <textarea rows={4} placeholder="Short business description shown to AI & WhatsApp profile..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300" />
-          )}
-
-          {step === 6 && (
-            <div className="space-y-3 text-sm">
-              <input placeholder="FAQ / Product Title (e.g. Business Timings)" value={kbTitle} onChange={(e) => setKbTitle(e.target.value)} className="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
-              <textarea rows={2} placeholder="Answer or details..." value={kbContent} onChange={(e) => setKbContent(e.target.value)} className="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
-              <Button size="sm" variant="outline" onClick={async () => { if (!kbTitle || !kbContent) return; await automateApi.addKnowledgeBase({ title: kbTitle, content: kbContent, entry_type: 'faq' }); setKbList([{ title: kbTitle, content: kbContent }, ...kbList]); setKbTitle(''); setKbContent(''); }}>Add to Knowledge Base</Button>
-              <div className="space-y-1.5 pt-2">
-                {kbList.map((k, i) => <div key={i} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs"><strong>{k.title}:</strong> {k.content}</div>)}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+                <p><strong>Meta Webhook URL:</strong> <code className="font-mono text-slate-900">https://www.aadvik.solutions/api/webhooks/whatsapp</code></p>
+                <p>Once Meta Tech Provider review completes, 1-click Meta Embedded Signup will appear here automatically.</p>
               </div>
-            </div>
-          )}
 
-          {step === 7 && (
-            <div className="p-5 rounded-xl bg-[#EFEAE2] border border-slate-200 text-xs space-y-2">
-              <div className="bg-white p-3 rounded-xl max-w-[85%] shadow-xs">
-                <strong>Test Trigger:</strong> Hi, what are your timings?
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <input value={metaBusinessId} onChange={(e) => setMetaBusinessId(e.target.value)} placeholder="Meta Business ID (optional)" className="px-3.5 py-2.5 rounded-xl border border-slate-300" />
+                <input required value={wabaId} onChange={(e) => setWabaId(e.target.value)} placeholder="WhatsApp Business Account (WABA) ID *" className="px-3.5 py-2.5 rounded-xl border border-slate-300" />
+                <input required value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} placeholder="Phone Number ID *" className="px-3.5 py-2.5 rounded-xl border border-slate-300 sm:col-span-2" />
+                <input required type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder="Permanent Meta System User Access Token *" className="px-3.5 py-2.5 rounded-xl border border-slate-300 sm:col-span-2" />
               </div>
-              <div className="bg-[#D9FDD3] p-3 rounded-xl max-w-[85%] ml-auto shadow-xs">
-                <strong>{form.business_name || 'Your Bot'}:</strong> Thanks for contacting us! {kbList[0]?.content || 'We are open Mon–Sun, 10 AM – 8 PM.'}
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button variant="primary" size="lg" className="flex-1" type="submit" disabled={busy}>
+                  {busy ? 'Verifying with Meta...' : 'Verify & Connect WhatsApp'}
+                </Button>
+                <Link
+                  to="/aadvik-automate/dashboard"
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Open Dashboard First
+                </Link>
               </div>
-            </div>
+            </form>
           )}
-
-          {step === 8 && (
-            <div className="text-center py-4 space-y-3">
-              <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-              <h2 className="font-display text-2xl font-bold text-slate-950">Ready to Activate Your 7-Day Free Trial</h2>
-              <p className="text-sm text-slate-600 max-w-md mx-auto">
-                Includes <strong>7 calendar days or 1,000 eligible messages</strong> (whichever comes first). Warnings at 700 &amp; 900 messages. Zero data loss on expiry.
-              </p>
-            </div>
-          )}
-
-          <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
-            <Button variant="outline" size="sm" disabled={step === 1} onClick={() => setStep((s) => Math.max(1, s - 1))}>
-              <ArrowLeft className="w-4 h-4" /> Back
-            </Button>
-            {step < 8 ? (
-              <Button variant="primary" size="md" loading={busy} onClick={saveAndNext}>
-                Save &amp; Continue <ArrowRight className="w-4 h-4" />
-              </Button>
-            ) : (
-              <Button variant="primary" size="lg" loading={busy} onClick={activate}>
-                Activate Free Trial <CheckCircle2 className="w-4 h-4" />
-              </Button>
-            )}
-          </div>
         </div>
+
+        {sessionUser && (
+          <p className="text-center text-xs text-slate-500">
+            Signed in as <strong>{sessionUser.email}</strong> ·{' '}
+            <Link to="/aadvik-automate/dashboard" className="text-[#EA580C] font-bold hover:underline">
+              Go to Client Dashboard →
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

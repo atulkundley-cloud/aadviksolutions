@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { handleTenantMessages, lookupTenantByPhoneId } from '../_lib/tenantRouter.js';
 
 // Disable Vercel's auto JSON body parser so HMAC-SHA256 verifies Meta's exact raw bytes
 export const config = {
@@ -321,6 +322,21 @@ export default async function handler(req, res) {
         if (!value) continue;
 
         const phoneNumberId = value.metadata?.phone_number_id || defaultPhoneId;
+
+        // Multi-tenant routing: if this phone_number_id belongs to a registered SaaS client
+        // (and is NOT Aadvik's own +91 75662 45566 number), handle inside that tenant's isolated workspace.
+        const matchedTenant = await lookupTenantByPhoneId(phoneNumberId, defaultPhoneId);
+        if (matchedTenant) {
+          await handleTenantMessages({
+            tenant: matchedTenant.tenant,
+            connection: matchedTenant.connection,
+            value,
+          }).catch((err) => {
+            console.error('Tenant webhook routing error:', err?.message || err);
+          });
+          continue;
+        }
+
         const contactNames = new Map();
         for (const c of value.contacts || []) {
           if (c.wa_id && c.profile?.name) {
