@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Bot,
+  MessageSquareText,
   CheckCheck,
   Code2,
   Copy,
@@ -308,7 +308,7 @@ export const WhatsAppDemoPage: React.FC = () => {
     { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
     { id: 'templates', label: 'Templates', icon: FileText },
     { id: 'contacts', label: 'Contacts', icon: Users },
-    { id: 'bots', label: 'Bot Replies & AI', icon: Bot },
+    { id: 'bots', label: 'Bot Replies & AI', icon: MessageSquareText },
     { id: 'team', label: 'Team Members', icon: UserPlus },
     { id: 'api', label: 'API & Webhooks', icon: Code2 },
     { id: 'settings', label: 'Cloud API Setup', icon: Settings },

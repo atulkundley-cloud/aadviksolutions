@@ -9,7 +9,7 @@ import {
   Monitor,
   Search,
   Smartphone,
-  Sparkles,
+  BadgeCheck,
   X,
 } from 'lucide-react';
 import { wbApi } from '../../lib/wbApi';
@@ -96,7 +96,7 @@ export const GetYourWebsitePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
-                <Sparkles className="w-3.5 h-3.5" />
+                <BadgeCheck className="w-3.5 h-3.5" />
                 <span>ALL Categories FREE for 7 Days · Then ₹499/month</span>
               </div>
 

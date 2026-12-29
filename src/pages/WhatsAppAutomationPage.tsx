@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Bell,
-  Bot,
+  MessagesSquare,
   Building2,
   CalendarCheck,
   CheckCircle2,
@@ -46,7 +46,7 @@ const PROBLEMS = [
 
 const FEATURES = [
   { icon: ShieldCheck, title: 'Official WhatsApp Business API Integration', desc: 'Verified Meta WhatsApp Cloud API setup owned directly by your business account.' },
-  { icon: Bot, title: 'AI-Powered WhatsApp Chatbots', desc: 'Natural conversations trained on your services, pricing, policies, and FAQs.' },
+  { icon: MessagesSquare, title: 'AI-Powered WhatsApp Chatbots', desc: 'Natural conversations trained on your services, pricing, policies, and FAQs.' },
   { icon: Clock, title: 'Automated Customer Support', desc: 'Instant 24/7 answers to common questions with seamless human escalation.' },
   { icon: Users, title: 'Lead Generation & Management', desc: 'Capture name, requirement, and intent automatically from ads, QR codes, and websites.' },
   { icon: Repeat, title: 'Automated Follow-ups & Reminders', desc: 'Timely nudges for quotes, abandoned enquiries, renewals, and due payments.' },

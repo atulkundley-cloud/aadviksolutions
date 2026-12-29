@@ -14,7 +14,7 @@ import {
   X,
   Database,
   MessageSquare,
-  Bot,
+  SlidersHorizontal,
   Globe,
   TrendingUp,
 } from 'lucide-react';
@@ -57,7 +57,7 @@ export const AdminLayout: React.FC = () => {
   const platformNavItems = [
     { label: 'Own WhatsApp (+91 75662 45566)', path: '/admin/whatsapp-live', icon: MessageSquare },
     { label: 'Automation SaaS Admin', path: '/admin/automation', icon: Layers },
-    { label: 'Aadvik AI Admin', path: '/admin/ai', icon: Bot },
+    { label: 'Aadvik AI Admin', path: '/admin/ai', icon: SlidersHorizontal },
     { label: 'Business Consulting Admin', path: '/admin/consulting', icon: TrendingUp },
     { label: 'Website Builder Admin', path: '/admin/website-builder', icon: Globe },
   ];

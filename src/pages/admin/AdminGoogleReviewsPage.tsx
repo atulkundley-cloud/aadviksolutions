@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
-  Bot,
+  PenLine,
   CheckCircle2,
   Copy,
   Edit2,
@@ -509,7 +509,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
                       disabled={draftingId === review.id}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[#EA580C] text-[11px] font-bold disabled:opacity-50"
                     >
-                      <Bot className="w-3.5 h-3.5" />
+                      <PenLine className="w-3.5 h-3.5" />
                       <span>{draftingId === review.id ? 'Drafting...' : 'AI Reply'}</span>
                     </button>
                     <button

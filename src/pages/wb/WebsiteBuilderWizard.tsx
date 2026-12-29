@@ -11,7 +11,7 @@ import {
   Plus,
   Save,
   Smartphone,
-  Sparkles,
+  BadgeCheck,
   Tablet,
   Trash2,
 } from 'lucide-react';
@@ -215,7 +215,7 @@ export const WebsiteBuilderWizard: React.FC = () => {
     try {
       const res = await wbApi.publishWebsite(id, subdomain || slugifySubdomain(businessName));
       setPublishMsg(
-        `🎉 Published FREE for 7 days! Live preview: /site/${res.subdomain} (Target: ${res.full_domain}) — ₹499/month after 7 days.`
+        `Published FREE for 7 days! Live preview: /site/${res.subdomain} (Target: ${res.full_domain}) — ₹499/month after 7 days.`
       );
     } catch (err: any) {
       setPublishMsg(err.message || 'Could not publish yet.');
@@ -236,7 +236,7 @@ export const WebsiteBuilderWizard: React.FC = () => {
         {/* Trial Offer Banner */}
         <div className="rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold shadow-sm">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 shrink-0" />
+            <BadgeCheck className="w-4 h-4 shrink-0" />
             <span>
               <strong>All categories FREE for 7 days!</strong> Build, preview &amp; publish with zero upfront charge. After 7 days: <strong>₹499/month</strong>.
             </span>
