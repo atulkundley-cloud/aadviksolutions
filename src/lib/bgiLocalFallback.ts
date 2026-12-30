@@ -6,6 +6,7 @@
  * Locally (when server/index.mjs is running), /api/* is always used instead.
  */
 import { BGI_FALLBACK_CATALOG } from './bgiFallbackCatalog';
+import { submitContactEnquiry } from './supabase';
 
 const STORE_KEY = 'aadvik_bgi_preview_store_v2';
 const SESSION_KEY = 'aadvik_bgi_preview_user_v1';
@@ -221,7 +222,7 @@ function scoreSubmission(submission: any, answers: Record<string, string>, profi
     high_priorities: sortedAsc.slice(0, 3).map((s, i) => ({ rank: i + 1, dimension: s.title, score: s.score, focus: `Focus on ${s.title.toLowerCase()} discipline.` })),
     opportunities: sortedDesc.slice(0, 2).map(s => ({ dimension: s.title, opportunity: `Leverage your strength in ${s.title.toLowerCase()}.` })),
     recommendations: recs,
-    detailed_unlocked: true,
+    detailed_unlocked: false,
     disclaimer: 'Browser Preview Mode: This self-reported assessment is stored locally in your browser. It is not an audited financial or professional certification.',
   };
 
@@ -276,6 +277,21 @@ export async function handleFallbackRequest(path: string, method: string, body: 
       is_read: 0, created_at: new Date().toISOString(),
     });
     writeStore(store);
+    // Sync every real Business Consulting registration straight to Admin (/admin/enquiries)
+    submitContactEnquiry({
+      name: newUser.full_name || String(body.business_name || 'Business Owner'),
+      email: email || 'no-email@aadvik.solutions',
+      phone: newUser.phone || undefined,
+      service: 'Business Health Check — Registration',
+      message: [
+        `Business: ${String(body.business_name || '—')}`,
+        `Industry: ${getCatName(body.category_id || 'cat-other')}`,
+        `Location: ${String(body.location || '—')}`,
+        `Owner: ${newUser.full_name || '—'}`,
+        `Mobile: ${newUser.phone || '—'}`,
+        `Email: ${email || '—'}`,
+      ].join('\n'),
+    }).catch(() => {});
     const safeUser = { id: newUser.id, email: newUser.email, full_name: newUser.full_name, phone: newUser.phone, role: newUser.role, is_demo: 1 };
     setSessionUser(safeUser);
     return { user: safeUser, token: `preview-${newUser.id}` };
@@ -346,10 +362,33 @@ export async function handleFallbackRequest(path: string, method: string, body: 
     if (subMatch[2] === '/submit') {
       sub.answers = { ...(sub.answers || {}), ...(body.answers || {}) };
       sub.status = 'completed';
-      const { report, tasks } = scoreSubmission(sub, sub.answers, store.profiles[user.id] || {});
+      const profile = store.profiles[user.id] || {};
+      const { report, tasks } = scoreSubmission(sub, sub.answers, profile);
       store.reports.unshift(report);
       store.tasks = [...tasks, ...store.tasks.filter((t: any) => t.user_id !== user.id)];
       writeStore(store);
+
+      // Sync completed assessment + short growth review directly to Admin (/admin/enquiries)
+      const strengthsTxt = (report.strengths || []).map((s: any) => `${s.dimension} (${s.score}/100)`).join(', ');
+      const gapsTxt = (report.weaknesses || []).map((w: any) => `${w.dimension} (${w.score}/100)`).join(', ');
+      const recTxt = (report.recommendations || []).slice(0, 3).map((r: any, i: number) => `${i + 1}. ${r.title}`).join('\n');
+      submitContactEnquiry({
+        name: profile.owner_name || user.full_name || profile.business_name || 'Business Owner',
+        email: profile.email || user.email || 'no-email@aadvik.solutions',
+        phone: profile.mobile || user.phone || undefined,
+        service: `Business Health Check — ${report.overall_score}/100 (${report.band_label})`,
+        message: [
+          `Business: ${profile.business_name || '—'}`,
+          `Industry: ${report.category_name || '—'}`,
+          `Location: ${profile.location || '—'}`,
+          `Overall Score: ${report.overall_score}/100 (${report.band_label})`,
+          `Strengths: ${strengthsTxt || '—'}`,
+          `Priority Gaps: ${gapsTxt || '—'}`,
+          `Top Suggestions:\n${recTxt || '—'}`,
+          `Total Questions Answered: ${Object.keys(sub.answers || {}).length}`,
+        ].join('\n'),
+      }).catch(() => {});
+
       return { result: report };
     }
     return { submission: sub, answers: sub.answers || {} };

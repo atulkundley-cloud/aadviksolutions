@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { CheckCircle2, CreditCard, ShieldAlert, XCircle, Tag, ArrowLeft } from 'lucide-react';
 import { useBgiAuth } from '../../context/BgiAuthContext';
 import { bgiApi } from '../../lib/bgiApi';
+import { submitContactEnquiry } from '../../lib/supabase';
 import { Button } from '../../components/ui/Button';
 
 export const CheckoutPage: React.FC = () => {
@@ -77,6 +78,22 @@ export const CheckoutPage: React.FC = () => {
         mock_signature: order.mock_signature,
         simulate: outcome,
       });
+      if (outcome === 'success' && plan) {
+        await submitContactEnquiry({
+          name: user.full_name || user.email || 'Business Owner',
+          email: user.email || 'no-email@aadvik.solutions',
+          phone: user.phone || undefined,
+          service: `Full Strategy PDF Order — ${plan.name} (₹${finalAmount})`,
+          message: [
+            `Plan: ${plan.name}`,
+            `Amount: ₹${finalAmount}`,
+            `Coupon: ${appliedCoupon?.code || 'None'}`,
+            `Order ID: ${order.order_id}`,
+            `Invoice: ${res.invoice_number || '—'}`,
+            `Action Required: Verify payment & email the full detailed Strategy PDF to ${user.email}.`,
+          ].join('\n'),
+        }).catch(() => {});
+      }
       setResult(res);
     } catch (e: any) {
       setError(e.message || 'Verification failed.');
@@ -92,12 +109,14 @@ export const CheckoutPage: React.FC = () => {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Plans
         </Link>
 
-        {/* Clear DEV/TEST banner */}
-        <div className="mb-6 bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-start gap-3 text-xs text-amber-900">
-          <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0" />
+        {/* Clear Full Strategy PDF Email Delivery Notice */}
+        <div className="mb-6 bg-orange-50 border border-orange-200 rounded-xl p-4 flex items-start gap-3 text-xs text-slate-800">
+          <ShieldAlert className="w-5 h-5 text-[#FF6B00] shrink-0" />
           <div>
-            <p className="font-bold">DEVELOPMENT / TEST PAYMENT GATEWAY</p>
-            <p className="mt-0.5">Live Razorpay is intentionally disabled. All orders and receipts generated here are simulated test transactions verified by our local server HMAC signature.</p>
+            <p className="font-bold text-slate-900">Full Detailed Strategy PDF — Delivered via Email</p>
+            <p className="mt-0.5">
+              Once your ₹{finalAmount || 499} order is submitted, our Admin team is notified instantly in <strong>/admin/enquiries</strong> with your assessment details and sends your complete Strategy PDF to <strong>{user.email}</strong>.
+            </p>
           </div>
         </div>
 

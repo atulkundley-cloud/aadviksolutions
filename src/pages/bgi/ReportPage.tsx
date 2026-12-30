@@ -82,6 +82,80 @@ export const ReportPage: React.FC = () => {
           <span>{report.disclaimer}</span>
         </div>
 
+        {/* Short Business Growth Review (Instant FREE summary after submitting questions) */}
+        <div className="bg-white border-2 border-[#FF6B00]/30 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#EA580C]">
+                Instant Short Growth Review
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 mt-0.5">
+                Current Situation &amp; Immediate Suggestions
+              </h2>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-xs font-bold text-[#EA580C] w-fit">
+              Score: {report.overall_score}/100 · {report.band_label}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Current Situation
+              </div>
+              <p className="text-slate-700 leading-relaxed">
+                Your business currently scores <strong>{report.overall_score}/100 ({report.band_label})</strong> across core growth areas.
+                {report.strengths?.[0] && (
+                  <> Your strongest area is <strong>{report.strengths[0].dimension} ({report.strengths[0].score}/100)</strong>.</>
+                )}
+                {report.weaknesses?.[0] && (
+                  <> Your top bottleneck holding back faster growth is <strong>{report.weaknesses[0].dimension} ({report.weaknesses[0].score}/100)</strong>.</>
+                )}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                Top 3 Quick Suggestions
+              </div>
+              <ul className="space-y-1.5 text-slate-700">
+                {(report.weaknesses || []).slice(0, 3).map((w: any, i: number) => (
+                  <li key={w.dimension} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Priority {i + 1} ({w.dimension}):</strong> Standardize this area first to lift conversions and save daily time.
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* ₹499 Full Strategy PDF on Email Upgrade Banner */}
+          {!report.detailed_unlocked && (
+            <div className="p-5 rounded-xl bg-slate-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="text-xs font-bold uppercase tracking-wider text-orange-400">
+                  Get Full Detailed Strategy Report (PDF via Email)
+                </div>
+                <p className="text-xs text-slate-300 max-w-xl leading-relaxed">
+                  Unlock the complete <strong>30/60/90-day growth strategy, department action plan, and tailored recommendations</strong> delivered as a detailed PDF directly to{' '}
+                  <strong className="text-white">{report.business_profile?.email || 'your email'}</strong>.
+                </p>
+              </div>
+              <Button
+                to="/business-consulting/checkout?plan=business-insight"
+                variant="primary"
+                size="md"
+                className="shrink-0"
+              >
+                <span>Pay ₹499 &amp; Get Full PDF</span>
+                <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Button>
+            </div>
+          )}
+        </div>
+
         {/* Score Overview + Radar */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between">
