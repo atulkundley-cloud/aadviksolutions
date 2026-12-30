@@ -28,7 +28,6 @@ import {
   X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../context/AuthContext';
 import {
   ALL_ROLES,
   DEFAULT_SETTINGS,
@@ -78,9 +77,75 @@ const NAV: { id: SsModule; label: string; icon: React.FC<{ className?: string }>
 ];
 
 export const SpiceStarApp: React.FC = () => {
-  const { user, isAdmin, loading: authLoading } = useAuth();
+  const [ssUser, setSsUser] = useState<{ id: string; email: string } | null>(null);
+  const [isSsAuthorized, setIsSsAuthorized] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [accessDeniedMsg, setAccessDeniedMsg] = useState('');
   const [tab, setTab] = useState<SsModule>('dashboard');
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Isolated Spice Star Auth check (ZERO connection to Aadvik Solutions admin_profiles)
+  const checkSsAccess = useCallback(async (sessionUser: { id: string; email?: string | null } | null) => {
+    if (!supabase || !sessionUser) {
+      setSsUser(null);
+      setIsSsAuthorized(false);
+      setAccessDeniedMsg('');
+      setAuthLoading(false);
+      return;
+    }
+
+    const email = (sessionUser.email || '').toLowerCase();
+    setSsUser({ id: sessionUser.id, email });
+
+    const { data, error } = await supabase
+      .from('ss_admins')
+      .select('id, role, active')
+      .or(`user_id.eq.${sessionUser.id},email.eq.${email}`)
+      .maybeSingle();
+
+    if (error) {
+      // Migration 20261231020000_spice_star_isolated_auth.sql not run yet or table unavailable
+      setIsSsAuthorized(false);
+      setAccessDeniedMsg(
+        'Spice Star isolated auth table (ss_admins) is not configured yet. Please run the SQL migration in Supabase.'
+      );
+      setAuthLoading(false);
+      return;
+    }
+
+    if (!data || !data.active) {
+      setIsSsAuthorized(false);
+      setAccessDeniedMsg(
+        `Account "${email}" is not authorized for Spice Star Family Dhaba ERP. Please sign in with your dedicated Spice Star account.`
+      );
+      setAuthLoading(false);
+      return;
+    }
+
+    setIsSsAuthorized(true);
+    setAccessDeniedMsg('');
+    setAuthLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      checkSsAccess(data.session?.user ?? null);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      checkSsAccess(session?.user ?? null);
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [checkSsAccess]);
 
   // Login + Role selection state
   const [loginRole, setLoginRole] = useState<SsRole>('Admin');
@@ -158,7 +223,7 @@ export const SpiceStarApp: React.FC = () => {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!user || !isAdmin) return;
+    if (!ssUser || !isSsAuthorized) return;
     setLoading(true);
     setErr('');
     try {
@@ -179,7 +244,7 @@ export const SpiceStarApp: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, isAdmin]);
+  }, [ssUser, isSsAuthorized]);
 
   useEffect(() => {
     refresh();
@@ -187,7 +252,7 @@ export const SpiceStarApp: React.FC = () => {
 
   // 10-minute inactivity auto-lock timer
   useEffect(() => {
-    if (!user || !isAdmin || isLocked) return;
+    if (!ssUser || !isSsAuthorized || isLocked) return;
     const lockMs = Math.max(1, Number(settings.lock_minutes || 10)) * 60 * 1000;
     const resetTimer = () => {
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
@@ -200,7 +265,7 @@ export const SpiceStarApp: React.FC = () => {
       events.forEach((ev) => window.removeEventListener(ev, resetTimer));
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
     };
-  }, [user, isAdmin, isLocked, settings.lock_minutes]);
+  }, [ssUser, isSsAuthorized, isLocked, settings.lock_minutes]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -422,7 +487,7 @@ export const SpiceStarApp: React.FC = () => {
     return <div className="min-h-screen bg-[#0F3A22] flex items-center justify-center text-white text-sm">Loading...</div>;
   }
 
-  if (!user || !isAdmin) {
+  if (!ssUser || !isSsAuthorized) {
     return (
       <div className="min-h-screen bg-[#0F3A22] flex items-center justify-center p-4">
         <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-[#1E5635] bg-white">
@@ -455,6 +520,18 @@ export const SpiceStarApp: React.FC = () => {
               <p className="text-xs text-slate-500 mt-1">Select your role and sign in with your authorized credentials.</p>
             </div>
             {loginErr && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">{loginErr}</div>}
+            {accessDeniedMsg && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900 space-y-2">
+                <p>{accessDeniedMsg}</p>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-xs font-bold text-[#EA580C] underline"
+                >
+                  Sign out &amp; switch account
+                </button>
+              </div>
+            )}
             <form onSubmit={handleLogin} className="space-y-3.5">
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">Who is logging in? (Role)</label>
