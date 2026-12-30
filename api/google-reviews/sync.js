@@ -35,14 +35,19 @@ async function verifyAdmin(req) {
 }
 
 function getConfigFlags() {
-  const hasGbpOAuth = Boolean(
-    process.env.GOOGLE_GBP_CLIENT_ID &&
-      process.env.GOOGLE_GBP_CLIENT_SECRET &&
-      process.env.GOOGLE_GBP_REFRESH_TOKEN
-  );
+  const gbp_configured = {
+    client_id: Boolean((process.env.GOOGLE_GBP_CLIENT_ID || '').trim()),
+    client_secret: Boolean((process.env.GOOGLE_GBP_CLIENT_SECRET || '').trim()),
+    refresh_token: Boolean((process.env.GOOGLE_GBP_REFRESH_TOKEN || '').trim()),
+  };
+  const hasGbpOAuth =
+    gbp_configured.client_id &&
+    gbp_configured.client_secret &&
+    gbp_configured.refresh_token;
   return {
     live_places_connected: Boolean(process.env.GOOGLE_PLACES_API_KEY && process.env.GOOGLE_PLACE_ID),
     live_gbp_connected: hasGbpOAuth,
+    gbp_configured,
     gemini_ai_enabled: Boolean(process.env.GEMINI_API_KEY),
   };
 }
