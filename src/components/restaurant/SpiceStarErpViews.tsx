@@ -19,6 +19,7 @@ import {
   ALL_MODULES,
   ALL_ROLES,
   DEFAULT_INVENTORY_CATEGORIES,
+  DEFAULT_PRINT_FONT_SIZES,
   EXPENSE_CATEGORIES,
   MENU_CATEGORIES,
   ORDER_TYPE_LABELS,
@@ -30,6 +31,7 @@ import {
   SsMenuItem,
   SsModule,
   SsOrder,
+  SsPrintFontSizes,
   SsRecipeIngredient,
   SsRole,
   SsSettings,
@@ -1022,7 +1024,15 @@ export const PrinterInvoiceStudio: React.FC<{
   settings: SsSettings;
   onSaveSettings: (next: SsSettings) => Promise<void>;
 }> = ({ settings, onSaveSettings }) => {
-  const [draft, setDraft] = useState<SsSettings>(settings);
+  const [draft, setDraft] = useState<SsSettings>({
+    ...settings,
+    font_sizes: { ...DEFAULT_PRINT_FONT_SIZES, ...(settings.font_sizes || {}) },
+  });
+  const fs: SsPrintFontSizes = { ...DEFAULT_PRINT_FONT_SIZES, ...(draft.font_sizes || {}) };
+  const setFontSize = (key: keyof SsPrintFontSizes, val: number) => {
+    const clamped = Math.max(7, Math.min(32, Math.round(val) || 10));
+    setDraft({ ...draft, font_sizes: { ...fs, [key]: clamped } });
+  };
 
   const sampleOrder = {
     order_number: 'SS-1001',
@@ -1073,6 +1083,61 @@ export const PrinterInvoiceStudio: React.FC<{
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={draft.auto_print_invoice} onChange={(e) => setDraft({ ...draft, auto_print_invoice: e.target.checked })} /> Auto-Print Invoice on Bill</label>
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={draft.show_logo_on_bill} onChange={(e) => setDraft({ ...draft, show_logo_on_bill: e.target.checked })} /> Show Logo on Bill</label>
         </div>
+
+        {/* Per-Field Font Size Controls */}
+        <div className="pt-3 border-t space-y-2.5">
+          <div className="flex justify-between items-center">
+            <h3 className="text-xs font-extrabold text-[#0F3A22]">Print Font Size (Every Field — px)</h3>
+            <button
+              type="button"
+              onClick={() => setDraft({ ...draft, font_sizes: { ...DEFAULT_PRINT_FONT_SIZES } })}
+              className="text-[11px] font-bold text-[#EA580C] underline"
+            >
+              Reset Default Sizes
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {([
+              ['business_name', 'Restaurant Name'],
+              ['header_meta', 'Address / Ph / GST'],
+              ['invoice_header', 'Invoice Title'],
+              ['items', 'Menu Items'],
+              ['total', 'Grand Total'],
+              ['footer', 'Footer Note'],
+              ['tech_partner', 'Tech Partner Line'],
+              ['kot', 'KOT Text'],
+            ] as [keyof SsPrintFontSizes, string][]).map(([key, label]) => (
+              <div key={key} className="p-2 rounded-xl border bg-slate-50 space-y-1">
+                <div className="text-[10px] font-bold text-slate-600 truncate">{label}</div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setFontSize(key, fs[key] - 1)}
+                    className="w-6 h-6 rounded border bg-white font-bold text-xs"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={7}
+                    max={32}
+                    value={fs[key]}
+                    onChange={(e) => setFontSize(key, Number(e.target.value))}
+                    className="w-10 text-center text-[11px] font-mono font-bold border rounded bg-white py-0.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFontSize(key, fs[key] + 1)}
+                    className="w-6 h-6 rounded border bg-white font-bold text-xs"
+                  >
+                    +
+                  </button>
+                  <span className="text-[10px] text-slate-400">px</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2 pt-3 border-t">
           <button onClick={() => onSaveSettings(draft)} className="px-5 py-2.5 rounded-xl bg-[#0F3A22] text-white font-bold">Save Settings</button>
           <button onClick={() => openDirectPrintWindow('kot', sampleOrder, draft)} className="px-4 py-2.5 rounded-xl border font-bold inline-flex items-center gap-1.5"><Printer className="w-3.5 h-3.5" /> Test KOT Print</button>
@@ -1084,21 +1149,21 @@ export const PrinterInvoiceStudio: React.FC<{
       <div className="lg:col-span-5 bg-slate-100 rounded-2xl border p-5 flex justify-center items-start">
         <div className={`bg-white shadow-md p-4 font-mono text-[11px] space-y-1.5 border ${draft.paper_size === '58mm' ? 'w-[220px]' : draft.paper_size === '80mm' ? 'w-[290px]' : 'w-full'}`}>
           {draft.show_logo_on_bill && <img src={SPICE_STAR.logoUrl} alt="" className="w-12 h-12 rounded-full mx-auto object-contain" />}
-          <div className="text-center font-extrabold text-sm">{draft.business_name}</div>
-          <div className="text-center text-[10px]">{draft.address}</div>
-          <div className="text-center text-[10px]">Ph: {draft.phone}</div>
-          {draft.gstin && <div className="text-center text-[10px]">GSTIN: {draft.gstin}</div>}
-          <div className="text-center font-bold border-y border-dashed py-1">{draft.invoice_header}</div>
-          <div className="flex justify-between"><span>Paneer Butter Masala ×1</span><span>₹260</span></div>
-          <div className="flex justify-between"><span>Butter Naan ×4</span><span>₹180</span></div>
-          <div className="border-t border-dashed pt-1 flex justify-between"><span>GST ({draft.gst_rate}%)</span><span>₹{sampleOrder.gst_amount}</span></div>
-          <div className="flex justify-between font-extrabold text-xs"><span>TOTAL</span><span>₹{sampleOrder.total}</span></div>
+          <div className="text-center font-extrabold" style={{ fontSize: `${fs.business_name}px` }}>{draft.business_name}</div>
+          <div className="text-center" style={{ fontSize: `${fs.header_meta}px` }}>{draft.address}</div>
+          <div className="text-center" style={{ fontSize: `${fs.header_meta}px` }}>Ph: {draft.phone}</div>
+          {draft.gstin && <div className="text-center" style={{ fontSize: `${fs.header_meta}px` }}>GSTIN: {draft.gstin}</div>}
+          <div className="text-center font-bold border-y border-dashed py-1" style={{ fontSize: `${fs.invoice_header}px` }}>{draft.invoice_header}</div>
+          <div className="flex justify-between" style={{ fontSize: `${fs.items}px` }}><span>Paneer Butter Masala ×1</span><span>₹260</span></div>
+          <div className="flex justify-between" style={{ fontSize: `${fs.items}px` }}><span>Butter Naan ×4</span><span>₹180</span></div>
+          <div className="border-t border-dashed pt-1 flex justify-between" style={{ fontSize: `${fs.items}px` }}><span>GST ({draft.gst_rate}%)</span><span>₹{sampleOrder.gst_amount}</span></div>
+          <div className="flex justify-between font-extrabold" style={{ fontSize: `${fs.total}px` }}><span>TOTAL</span><span>₹{sampleOrder.total}</span></div>
           <div className="border-t border-dashed pt-2 text-center space-y-1">
             {draft.upi_id && draft.upi_id.trim() ? (
               <>
                 <img src={previewQr} alt="UPI Payment QR" className="w-24 h-24 mx-auto border p-0.5" />
-                <div className="text-[9px] font-bold">Scan to Pay ₹{sampleOrder.total}</div>
-                <div className="text-[8px] text-slate-500">UPI: {draft.upi_id.trim()}</div>
+                <div className="font-bold" style={{ fontSize: `${fs.header_meta}px` }}>Scan to Pay ₹{sampleOrder.total}</div>
+                <div className="text-slate-500" style={{ fontSize: `${Math.max(8, fs.header_meta - 1)}px` }}>UPI: {draft.upi_id.trim()}</div>
               </>
             ) : (
               <div className="text-[9px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-1.5">
@@ -1106,8 +1171,8 @@ export const PrinterInvoiceStudio: React.FC<{
               </div>
             )}
           </div>
-          <div className="border-t border-dashed pt-2 text-center text-[10px]">{draft.invoice_footer}</div>
-          <div className="text-center text-[9px] text-slate-500 pt-0.5">Tech Partner: Aadvik Solutions</div>
+          <div className="border-t border-dashed pt-2 text-center" style={{ fontSize: `${fs.footer}px` }}>{draft.invoice_footer}</div>
+          <div className="text-center text-slate-500 pt-0.5" style={{ fontSize: `${fs.tech_partner}px` }}>Tech Partner: Aadvik Solutions</div>
         </div>
       </div>
     </div>

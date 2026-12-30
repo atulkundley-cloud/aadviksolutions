@@ -329,6 +329,28 @@ export interface SsStaffMember {
   active: boolean;
 }
 
+export interface SsPrintFontSizes {
+  business_name: number;
+  header_meta: number;
+  invoice_header: number;
+  items: number;
+  total: number;
+  footer: number;
+  tech_partner: number;
+  kot: number;
+}
+
+export const DEFAULT_PRINT_FONT_SIZES: SsPrintFontSizes = {
+  business_name: 16,
+  header_meta: 10,
+  invoice_header: 12,
+  items: 11,
+  total: 14,
+  footer: 10,
+  tech_partner: 9,
+  kot: 12,
+};
+
 export interface SsSettings {
   id: string;
   business_name: string;
@@ -345,6 +367,7 @@ export interface SsSettings {
   invoice_header: string;
   invoice_footer: string;
   upi_id?: string;
+  font_sizes?: SsPrintFontSizes;
   inventory_categories?: SsInventoryCategory[];
   role_permissions: Record<SsRole, SsModule[]>;
   lock_minutes: number;
@@ -366,6 +389,7 @@ export const DEFAULT_SETTINGS: SsSettings = {
   invoice_header: 'TAX INVOICE',
   invoice_footer: 'Thank you for visiting! Good Food & Great Memories.',
   upi_id: '',
+  font_sizes: DEFAULT_PRINT_FONT_SIZES,
   inventory_categories: DEFAULT_INVENTORY_CATEGORIES,
   role_permissions: DEFAULT_ROLE_PERMISSIONS,
   lock_minutes: 10,
@@ -469,7 +493,8 @@ export function openDirectPrintWindow(
   settings: SsSettings
 ) {
   const wMm = settings.paper_size === '58mm' ? '54mm' : settings.paper_size === '80mm' ? '74mm' : '190mm';
-  const fontSize = settings.paper_size === '58mm' ? '10px' : settings.paper_size === '80mm' ? '12px' : '13px';
+  const fs: SsPrintFontSizes = { ...DEFAULT_PRINT_FONT_SIZES, ...(settings.font_sizes || {}) };
+  const fontSize = kind === 'kot' ? `${fs.kot}px` : `${fs.items}px`;
   const halfGst = Number((Number(order.gst_amount) / 2).toFixed(2));
   const qrUrl = kind === 'invoice' ? buildBillQrUrl(Number(order.total), order.order_number, settings) : '';
   const logoHtml =
@@ -494,21 +519,21 @@ export function openDirectPrintWindow(
   table { width: 100%; border-collapse: collapse; }
 </style></head><body>
   ${logoHtml}
-  <div class="center" style="font-weight:900;font-size:1.15em">${settings.business_name}</div>
+  <div class="center" style="font-weight:900;font-size:${fs.business_name}px">${settings.business_name}</div>
   ${kind === 'kot'
-    ? `<div class="center" style="font-weight:800;font-size:1.05em;margin-top:2px">*** KITCHEN ORDER (KOT) ***</div>`
-    : `<div class="center" style="font-size:0.88em">${settings.address}</div>
-       <div class="center" style="font-size:0.88em">Ph: ${settings.phone}</div>
-       ${settings.gstin ? `<div class="center" style="font-size:0.85em">GSTIN: ${settings.gstin}</div>` : ''}
-       ${settings.fssai ? `<div class="center" style="font-size:0.85em">FSSAI: ${settings.fssai}</div>` : ''}
-       <div class="center" style="font-weight:800;margin-top:3px">${settings.invoice_header || 'TAX INVOICE'}</div>`}
+    ? `<div class="center" style="font-weight:800;font-size:${fs.kot + 1}px;margin-top:2px">*** KITCHEN ORDER (KOT) ***</div>`
+    : `<div class="center" style="font-size:${fs.header_meta}px">${settings.address}</div>
+       <div class="center" style="font-size:${fs.header_meta}px">Ph: ${settings.phone}</div>
+       ${settings.gstin ? `<div class="center" style="font-size:${fs.header_meta}px">GSTIN: ${settings.gstin}</div>` : ''}
+       ${settings.fssai ? `<div class="center" style="font-size:${fs.header_meta}px">FSSAI: ${settings.fssai}</div>` : ''}
+       <div class="center" style="font-weight:800;font-size:${fs.invoice_header}px;margin-top:3px">${settings.invoice_header || 'TAX INVOICE'}</div>`}
   <div class="hr"></div>
-  <div><strong>${kind === 'kot' ? 'KOT' : 'Bill'}:</strong> ${order.order_number} &nbsp; <strong>${ORDER_TYPE_LABELS[order.order_type]}</strong></div>
-  ${order.table_name ? `<div><strong>Table:</strong> ${order.table_name}</div>` : ''}
-  <div><strong>Guest:</strong> ${order.customer_name || 'Walk-in'}${order.customer_phone ? ` (${order.customer_phone})` : ''}</div>
-  <div><strong>Time:</strong> ${new Date(order.created_at || Date.now()).toLocaleString('en-IN')}</div>
+  <div style="font-size:${fs.header_meta}px"><strong>${kind === 'kot' ? 'KOT' : 'Bill'}:</strong> ${order.order_number} &nbsp; <strong>${ORDER_TYPE_LABELS[order.order_type]}</strong></div>
+  ${order.table_name ? `<div style="font-size:${fs.header_meta}px"><strong>Table:</strong> ${order.table_name}</div>` : ''}
+  <div style="font-size:${fs.header_meta}px"><strong>Guest:</strong> ${order.customer_name || 'Walk-in'}${order.customer_phone ? ` (${order.customer_phone})` : ''}</div>
+  <div style="font-size:${fs.header_meta}px"><strong>Time:</strong> ${new Date(order.created_at || Date.now()).toLocaleString('en-IN')}</div>
   <div class="hr"></div>
-  <table>
+  <table style="font-size:${kind === 'kot' ? fs.kot : fs.items}px">
     ${kind === 'kot'
       ? `<tr><th style="text-align:left">Item</th><th style="text-align:right">Qty</th></tr>`
       : `<tr><th style="text-align:left">Item</th><th>Qty</th><th style="text-align:right">Amt</th></tr>`}
@@ -523,20 +548,20 @@ export function openDirectPrintWindow(
            ? `<tr><td>CGST (${settings.gst_rate / 2}%)</td><td style="text-align:right">₹${halfGst.toFixed(2)}</td></tr>
               <tr><td>SGST (${settings.gst_rate / 2}%)</td><td style="text-align:right">₹${halfGst.toFixed(2)}</td></tr>`
            : ''}
-         <tr style="font-weight:900;font-size:1.15em;border-top:1px solid #111"><td>TOTAL</td><td style="text-align:right">₹${Number(order.total).toFixed(2)}</td></tr>
+         <tr style="font-weight:900;font-size:${fs.total}px;border-top:1px solid #111"><td>TOTAL</td><td style="text-align:right">₹${Number(order.total).toFixed(2)}</td></tr>
        </table>
-       <div style="margin-top:4px;font-size:0.88em"><strong>Payment:</strong> ${order.payment_status === 'paid' ? `PAID (${order.payment_mode || 'Cash/UPI'})` : 'UNPAID'}</div>
+       <div style="margin-top:4px;font-size:${fs.header_meta}px"><strong>Payment:</strong> ${order.payment_status === 'paid' ? `PAID (${order.payment_mode || 'Cash/UPI'})` : 'UNPAID'}</div>
        <div class="hr"></div>
        ${settings.upi_id && settings.upi_id.trim()
          ? `<div class="center" style="margin:6px 0">
               <img src="${qrUrl}" alt="UPI Payment QR" style="width:110px;height:110px;margin:0 auto;display:block;border:1px solid #ddd;padding:2px" />
-              <div style="font-size:0.8em;font-weight:800;margin-top:3px">Scan to Pay ₹${Number(order.total).toFixed(2)}</div>
-              <div style="font-size:0.72em;opacity:0.85">UPI: ${settings.upi_id.trim()}</div>
+              <div style="font-size:${fs.header_meta}px;font-weight:800;margin-top:3px">Scan to Pay ₹${Number(order.total).toFixed(2)}</div>
+              <div style="font-size:${Math.max(8, fs.header_meta - 1)}px;opacity:0.85">UPI: ${settings.upi_id.trim()}</div>
             </div>`
-         : `<div class="center" style="font-size:0.74em;opacity:0.75;margin:4px 0">Set UPI ID in Printer &amp; Invoice Settings to enable Scan-to-Pay QR</div>`}
+         : `<div class="center" style="font-size:${fs.footer}px;opacity:0.75;margin:4px 0">Set UPI ID in Printer &amp; Invoice Settings to enable Scan-to-Pay QR</div>`}
        <div class="hr"></div>
-       <div class="center" style="font-size:0.88em">${settings.invoice_footer}</div>
-       <div class="center" style="font-size:0.72em;margin-top:4px;opacity:0.7">Tech Partner: Aadvik Solutions</div>`
+       <div class="center" style="font-size:${fs.footer}px">${settings.invoice_footer}</div>
+       <div class="center" style="font-size:${fs.tech_partner}px;margin-top:4px;opacity:0.7">Tech Partner: Aadvik Solutions</div>`
     : `<div class="hr"></div><div class="center" style="font-weight:700">--- END OF KOT ---</div>`}
   <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 350); };</script>
 </body></html>`;
@@ -677,6 +702,7 @@ export async function loadAllSpiceStarData() {
             Array.isArray(set.data.inventory_categories) && set.data.inventory_categories.length > 0
               ? set.data.inventory_categories
               : DEFAULT_INVENTORY_CATEGORIES,
+          font_sizes: { ...DEFAULT_PRINT_FONT_SIZES, ...(set.data.font_sizes || {}) },
         } as SsSettings)
       : DEFAULT_SETTINGS,
   };
