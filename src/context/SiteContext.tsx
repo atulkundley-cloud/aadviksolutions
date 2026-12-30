@@ -25,7 +25,7 @@ interface CachedSitePayload {
 }
 
 const SITE_CACHE_KEY = 'aadvik_site_cache';
-const SITE_CACHE_VERSION = 3;
+const SITE_CACHE_VERSION = 4;
 
 function readCachedSiteData(): CachedSitePayload | null {
   try {

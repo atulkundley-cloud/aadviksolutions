@@ -443,9 +443,9 @@ export const INITIAL_ASSOCIATES: Associate[] = [
   {
     id: 'assoc-1',
     name: 'Lakshya Studios',
-    category: 'Creative & Production Partner',
+    category: 'Our Studio & Production Partner',
     description:
-      'Collaborative creative and visual production associate supporting high-impact brand shoots, video content, and campaign storytelling.',
+      'Bringing creative visions to life through exceptional studio capabilities, professional production, and high-quality visual storytelling.',
     logo_url: '/partners/lakshya-studios.jpg',
     website_url: '',
     sort_order: 1,
@@ -453,13 +453,24 @@ export const INITIAL_ASSOCIATES: Associate[] = [
   },
   {
     id: 'assoc-2',
-    name: 'Lionoar Digital',
-    category: 'Digital Technology Partner',
+    name: 'Shubhaarambh Events',
+    category: 'Our Event Partner',
     description:
-      'Strategic digital execution and technology associate delivering scalable web experiences and performance growth initiatives.',
-    logo_url: '/partners/lionoardigital.jpg',
+      'Creating memorable experiences through seamless event planning, innovative concepts, and flawless event execution.',
+    logo_url: '',
     website_url: '',
     sort_order: 2,
+    published: true,
+  },
+  {
+    id: 'assoc-3',
+    name: 'Lionoar Digital',
+    category: 'Our Technology Partner',
+    description:
+      'Driving digital innovation through smart technology solutions, seamless digital experiences, and scalable solutions that empower business growth.',
+    logo_url: '/partners/lionoardigital.jpg',
+    website_url: '',
+    sort_order: 3,
     published: true,
   },
 ];
