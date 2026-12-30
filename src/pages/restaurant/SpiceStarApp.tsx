@@ -795,7 +795,7 @@ export const SpiceStarApp: React.FC = () => {
 
   return (
     <div className="min-h-screen flex bg-[#F4F7FB] text-slate-900">
-      <aside className="hidden lg:flex w-60 flex-col bg-[#0F3A22] sticky top-0 h-screen shrink-0">{sidebarContent}</aside>
+      <aside className="hidden lg:flex w-60 flex-col bg-[#0F3A22] sticky top-0 h-screen shrink-0 print:hidden">{sidebarContent}</aside>
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/50 flex">
           <aside className="w-64 bg-[#0F3A22] h-full flex flex-col">
@@ -807,7 +807,7 @@ export const SpiceStarApp: React.FC = () => {
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-white border-b border-orange-200/70 px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 bg-white border-b border-orange-200/70 px-4 sm:px-6 h-14 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button onClick={() => setMobileOpen(true)} className="lg:hidden p-2 rounded-lg border"><Menu className="w-5 h-5" /></button>
             <div className="min-w-0">

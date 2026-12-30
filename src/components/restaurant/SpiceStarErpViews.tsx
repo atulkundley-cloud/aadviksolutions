@@ -1321,8 +1321,8 @@ export const PrinterInvoiceStudio: React.FC<{
   );
 };
 
-/* ---------------- MULTI-CATEGORY REPORTS WITH DATE / RANGE / MONTH FILTERS ---------------- */
-type ReportCategory = 'overview' | 'sales' | 'expenses' | 'inventory' | 'items';
+/* ---------------- MULTI-CATEGORY REPORTS WITH OFFICIAL A4 PRINT & GST REPORT ---------------- */
+type ReportCategory = 'overview' | 'sales' | 'gst' | 'expenses' | 'inventory' | 'items';
 type DateFilterMode = 'all' | 'today' | 'date' | 'range' | 'month';
 
 export const ReportsView: React.FC<{
@@ -1435,7 +1435,14 @@ export const ReportsView: React.FC<{
 
   const exportCsv = () => {
     let csv = '';
-    if (cat === 'expenses') {
+    if (cat === 'gst') {
+      csv = 'BillNo,Date,Guest,GSTIN,TaxableValue,CGST,SGST,TotalGST,InvoiceTotal,Status\n' +
+        filteredOrders.map((o) => {
+          const taxable = Number(o.subtotal || 0) - Number(o.discount || 0);
+          const half = Number((Number(o.gst_amount || 0) / 2).toFixed(2));
+          return [o.order_number, new Date(o.created_at).toLocaleDateString('en-IN'), `"${o.customer_name}"`, settings.gstin || '', taxable.toFixed(2), half.toFixed(2), half.toFixed(2), Number(o.gst_amount || 0).toFixed(2), Number(o.total || 0).toFixed(2), o.payment_status].join(',');
+        }).join('\n');
+    } else if (cat === 'expenses') {
       csv = 'Date,Category,Title,Mode,Amount\n' + filteredExpenses.map((e) => [e.expense_date, e.category, `"${e.title}"`, e.payment_mode, e.amount].join(',')).join('\n');
     } else if (cat === 'inventory') {
       csv = 'Item,Category,Qty,Unit,Rate,TotalValue\n' + inventory.map((i) => [`"${i.name}"`, i.category, i.stock, i.unit, i.unit_cost, (Number(i.stock) * Number(i.unit_cost)).toFixed(2)].join(',')).join('\n');
@@ -1451,6 +1458,109 @@ export const ReportsView: React.FC<{
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     a.download = `spice-star-${cat}-${filterMode}.csv`;
     a.click();
+  };
+
+  // Official A4 Letterhead Report Print (NO webpage header, NO Install App / + New Order buttons!)
+  const printOfficialReport = () => {
+    const titleMap: Record<ReportCategory, string> = {
+      overview: 'SALES, PROFIT & LOSS STATEMENT',
+      sales: 'SALES REGISTER REPORT',
+      gst: 'GST TAX SUMMARY REPORT (GSTR-1 FORMAT)',
+      expenses: 'EXPENSES REGISTER REPORT',
+      inventory: 'INVENTORY VALUATION REPORT',
+      items: 'MENU ITEM SALES ANALYSIS',
+    };
+    const totalTaxable = paidOrders.reduce((s, o) => s + (Number(o.subtotal || 0) - Number(o.discount || 0)), 0);
+    const totalHalfGst = Number((totalGst / 2).toFixed(2));
+    const logoUrl = `${window.location.origin}${SPICE_STAR.logoUrl}`;
+
+    let bodyTable = '';
+    if (cat === 'gst') {
+      const rows = paidOrders.map((o) => {
+        const taxable = Number(o.subtotal || 0) - Number(o.discount || 0);
+        const half = Number((Number(o.gst_amount || 0) / 2).toFixed(2));
+        return `<tr><td>${o.order_number}</td><td>${new Date(o.created_at).toLocaleDateString('en-IN')}</td><td>${o.customer_name}</td><td class="num">₹${taxable.toFixed(2)}</td><td class="num">₹${half.toFixed(2)}</td><td class="num">₹${half.toFixed(2)}</td><td class="num">₹${Number(o.gst_amount || 0).toFixed(2)}</td><td class="num"><strong>₹${Number(o.total || 0).toFixed(2)}</strong></td></tr>`;
+      }).join('');
+      bodyTable = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Guest</th><th class="num">Taxable Amt</th><th class="num">CGST (${settings.gst_rate / 2}%)</th><th class="num">SGST (${settings.gst_rate / 2}%)</th><th class="num">Total GST</th><th class="num">Invoice Total</th></tr></thead><tbody>${rows || '<tr><td colspan="8" style="text-align:center">No paid GST invoices in this period.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="3">TOTAL (${paidOrders.length} Paid Invoices)</td><td class="num">₹${totalTaxable.toFixed(2)}</td><td class="num">₹${totalHalfGst.toFixed(2)}</td><td class="num">₹${totalHalfGst.toFixed(2)}</td><td class="num">₹${totalGst.toFixed(2)}</td><td class="num">₹${totalSales.toFixed(2)}</td></tr></tfoot></table>`;
+    } else if (cat === 'expenses') {
+      const rows = filteredExpenses.map((e) => `<tr><td>${e.expense_date}</td><td>${e.category}</td><td>${e.title}</td><td>${e.payment_mode}</td><td class="num">₹${Number(e.amount).toFixed(2)}</td></tr>`).join('');
+      bodyTable = `<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Payment Mode</th><th class="num">Amount (₹)</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="text-align:center">No expenses in this period.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="4">TOTAL EXPENSES</td><td class="num">₹${totalExpenses.toFixed(2)}</td></tr></tfoot></table>`;
+    } else if (cat === 'inventory') {
+      const rows = inventory.map((i) => `<tr><td>${i.name}</td><td>${i.category}${i.subcategory ? ` / ${i.subcategory}` : ''}</td><td class="num">${i.stock} ${i.unit}</td><td class="num">₹${Number(i.unit_cost).toFixed(2)}</td><td class="num"><strong>₹${(Number(i.stock) * Number(i.unit_cost)).toFixed(2)}</strong></td></tr>`).join('');
+      bodyTable = `<table><thead><tr><th>Item Name</th><th>Category</th><th class="num">Qty</th><th class="num">Rate (₹)</th><th class="num">Total Value (₹)</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="text-align:center">No inventory items.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="4">GRAND TOTAL INVENTORY VALUE</td><td class="num">₹${totalInventoryValue.toFixed(2)}</td></tr></tfoot></table>`;
+    } else if (cat === 'items') {
+      const rows = itemSales.map((x, idx) => `<tr><td>${idx + 1}</td><td>${x.name}</td><td class="num">${x.qty}</td><td class="num">₹${x.revenue.toFixed(2)}</td></tr>`).join('');
+      bodyTable = `<table><thead><tr><th>#</th><th>Dish Name</th><th class="num">Qty Sold</th><th class="num">Revenue (₹)</th></tr></thead><tbody>${rows || '<tr><td colspan="4" style="text-align:center">No dish sales in this period.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="2">TOTAL</td><td class="num">${itemSales.reduce((s, x) => s + x.qty, 0)}</td><td class="num">₹${itemSales.reduce((s, x) => s + x.revenue, 0).toFixed(2)}</td></tr></tfoot></table>`;
+    } else if (cat === 'sales') {
+      const rows = filteredOrders.map((o) => `<tr><td>${o.order_number}</td><td>${new Date(o.created_at).toLocaleDateString('en-IN')}</td><td>${ORDER_TYPE_LABELS[o.order_type]}</td><td>${o.customer_name}</td><td>${o.payment_mode || '-'}</td><td class="num">₹${Number(o.gst_amount).toFixed(2)}</td><td class="num"><strong>₹${Number(o.total).toFixed(2)}</strong></td><td>${o.payment_status.toUpperCase()}</td></tr>`).join('');
+      bodyTable = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Channel</th><th>Guest</th><th>Mode</th><th class="num">GST</th><th class="num">Total (₹)</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="8" style="text-align:center">No orders in this period.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="5">TOTAL PAID SALES (${paidOrders.length} Paid)</td><td class="num">₹${totalGst.toFixed(2)}</td><td class="num">₹${totalSales.toFixed(2)}</td><td></td></tr></tfoot></table>`;
+    } else {
+      const chanRows = byType.map((b) => `<tr><td>${b.label}</td><td class="num">${b.count}</td><td class="num">₹${b.amount.toFixed(2)}</td></tr>`).join('');
+      bodyTable = `<div class="subhead">Revenue by Order Channel</div><table><thead><tr><th>Channel</th><th class="num">Paid Orders</th><th class="num">Revenue (₹)</th></tr></thead><tbody>${chanRows}</tbody><tfoot><tr class="tot"><td>TOTAL</td><td class="num">${paidOrders.length}</td><td class="num">₹${totalSales.toFixed(2)}</td></tr></tfoot></table>`;
+    }
+
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${settings.business_name} - ${titleMap[cat]}</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111827; font-size: 11px; line-height: 1.4; margin: 0; }
+  .lh { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0F3A22; padding-bottom: 10px; margin-bottom: 14px; }
+  .lh-left { display: flex; gap: 12px; align-items: center; }
+  .lh img { width: 54px; height: 54px; border-radius: 999px; object-fit: contain; border: 1px solid #d1d5db; }
+  .biz { font-size: 18px; font-weight: 800; color: #0F3A22; }
+  .meta { font-size: 10px; color: #4b5563; }
+  .rtitle { text-align: right; }
+  .rtitle h1 { font-size: 13px; margin: 0; color: #0F3A22; letter-spacing: 0.4px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+  .kpi { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #f8fafc; }
+  .kpi .lbl { font-size: 9px; color: #64748b; text-transform: uppercase; font-weight: 700; }
+  .kpi .val { font-size: 14px; font-weight: 800; color: #0F3A22; margin-top: 2px; }
+  .subhead { font-size: 11px; font-weight: 800; color: #0F3A22; margin: 10px 0 6px; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+  th { background: #0F3A22; color: #ffffff; font-size: 10px; text-transform: uppercase; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .tot td { background: #ecfdf5 !important; font-weight: 800; border-top: 2px solid #0F3A22; }
+  .footer { margin-top: 28px; padding-top: 10px; border-top: 1px dashed #94a3b8; display: flex; justify-content: space-between; font-size: 9px; color: #64748b; }
+  .sig { text-align: right; margin-top: 32px; font-size: 10px; font-weight: 700; }
+</style></head><body>
+  <div class="lh">
+    <div class="lh-left">
+      <img src="${logoUrl}" alt="Logo" />
+      <div>
+        <div class="biz">${settings.business_name}</div>
+        <div class="meta">${settings.address}</div>
+        <div class="meta">Phone: ${settings.phone}${settings.gstin ? ` &nbsp;|&nbsp; GSTIN: ${settings.gstin}` : ''}${settings.fssai ? ` &nbsp;|&nbsp; FSSAI: ${settings.fssai}` : ''}</div>
+      </div>
+    </div>
+    <div class="rtitle">
+      <h1>${titleMap[cat]}</h1>
+      <div class="meta">Period: <strong>${filterLabel}</strong></div>
+      <div class="meta">Generated: ${new Date().toLocaleString('en-IN')}</div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Paid Sales</div><div class="val">₹${totalSales.toFixed(2)}</div></div>
+    <div class="kpi"><div class="lbl">Expenses</div><div class="val" style="color:#be123c">₹${totalExpenses.toFixed(2)}</div></div>
+    <div class="kpi"><div class="lbl">Net Profit</div><div class="val" style="color:${netProfit >= 0 ? '#15803d' : '#be123c'}">₹${netProfit.toFixed(2)}</div></div>
+    <div class="kpi"><div class="lbl">GST Collected</div><div class="val" style="color:#c2410c">₹${totalGst.toFixed(2)}</div></div>
+    <div class="kpi"><div class="lbl">Inventory Value</div><div class="val">₹${totalInventoryValue.toFixed(0)}</div></div>
+  </div>
+  ${bodyTable}
+  <div class="sig">For ${settings.business_name}<br/><br/>_____________________________<br/>Authorized Signatory</div>
+  <div class="footer">
+    <span>Official Computer-Generated Report — ${settings.business_name}</span>
+    <span>Tech Partner: Aadvik Solutions</span>
+  </div>
+  <script>window.onload = () => { window.print(); };</script>
+</body></html>`;
+
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+    }
   };
 
   const shareWhatsApp = () => {
@@ -1474,7 +1584,7 @@ export const ReportsView: React.FC<{
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={exportCsv} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold"><Download className="w-3.5 h-3.5" /> Save CSV</button>
-          <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white text-xs font-bold"><Printer className="w-3.5 h-3.5" /> Print</button>
+          <button onClick={printOfficialReport} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white text-xs font-bold"><Printer className="w-3.5 h-3.5" /> Official Print (A4)</button>
           <button onClick={shareWhatsApp} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold"><Share2 className="w-3.5 h-3.5" /><MessageSquare className="w-3.5 h-3.5" /> WhatsApp</button>
         </div>
       </div>
@@ -1535,6 +1645,7 @@ export const ReportsView: React.FC<{
         {([
           ['overview', 'Overview & P&L'],
           ['sales', 'Sales Report'],
+          ['gst', 'GST Report (GSTR-1)'],
           ['expenses', 'Expenses Report'],
           ['inventory', 'Inventory Valuation'],
           ['items', 'Menu Item Sales'],
@@ -1621,6 +1732,66 @@ export const ReportsView: React.FC<{
           </div>
         </div>
       )}
+
+      {cat === 'gst' && (() => {
+        const taxableTotal = paidOrders.reduce((s, o) => s + (Number(o.subtotal || 0) - Number(o.discount || 0)), 0);
+        const cgstTotal = Number((totalGst / 2).toFixed(2));
+        const sgstTotal = Number((totalGst / 2).toFixed(2));
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              {[
+                ['Taxable Value', `₹${taxableTotal.toFixed(2)}`, 'text-slate-900'],
+                [`CGST (${settings.gst_rate / 2}%)`, `₹${cgstTotal.toFixed(2)}`, 'text-[#0F3A22]'],
+                [`SGST (${settings.gst_rate / 2}%)`, `₹${sgstTotal.toFixed(2)}`, 'text-[#0F3A22]'],
+                ['Total GST Payable', `₹${totalGst.toFixed(2)}`, 'text-[#EA580C]'],
+              ].map(([lbl, val, cls]) => (
+                <div key={String(lbl)} className="bg-white p-4 rounded-2xl border shadow-sm">
+                  <div className="text-[11px] font-semibold text-slate-500">{lbl}</div>
+                  <div className={`text-xl font-extrabold mt-1 ${cls}`}>{val}</div>
+                </div>
+              ))}
+            </div>
+            <div className="bg-white rounded-2xl border overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="border-b bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="p-3">Bill #</th>
+                    <th>Date</th>
+                    <th>Guest</th>
+                    <th className="text-right">Taxable</th>
+                    <th className="text-right">CGST</th>
+                    <th className="text-right">SGST</th>
+                    <th className="text-right">Total GST</th>
+                    <th className="p-3 text-right">Invoice Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {paidOrders.length === 0 && (
+                    <tr><td colSpan={8} className="p-6 text-center text-slate-400">No paid GST invoices in this period.</td></tr>
+                  )}
+                  {paidOrders.map((o) => {
+                    const taxable = Number(o.subtotal || 0) - Number(o.discount || 0);
+                    const half = Number((Number(o.gst_amount || 0) / 2).toFixed(2));
+                    return (
+                      <tr key={o.id}>
+                        <td className="p-3 font-mono font-bold">{o.order_number}</td>
+                        <td>{new Date(o.created_at).toLocaleDateString('en-IN')}</td>
+                        <td>{o.customer_name}</td>
+                        <td className="text-right font-mono">₹{taxable.toFixed(2)}</td>
+                        <td className="text-right font-mono">₹{half.toFixed(2)}</td>
+                        <td className="text-right font-mono">₹{half.toFixed(2)}</td>
+                        <td className="text-right font-mono font-bold text-[#EA580C]">₹{Number(o.gst_amount || 0).toFixed(2)}</td>
+                        <td className="p-3 text-right font-mono font-bold text-[#0F3A22]">₹{Number(o.total || 0).toFixed(2)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {cat === 'sales' && (
         <div className="bg-white rounded-2xl border overflow-x-auto">
