@@ -18,12 +18,14 @@ import { supabase } from '../../lib/supabase';
 import {
   ALL_MODULES,
   ALL_ROLES,
+  DEFAULT_INVENTORY_CATEGORIES,
   EXPENSE_CATEGORIES,
   MENU_CATEGORIES,
   ORDER_TYPE_LABELS,
   SPICE_STAR,
   STARTER_INVENTORY,
   SsExpense,
+  SsInventoryCategory,
   SsInventoryItem,
   SsMenuItem,
   SsModule,
@@ -37,28 +39,117 @@ import {
   parseCsvRows,
 } from '../../lib/spiceStarStore';
 
-/* ---------------- INVENTORY VIEW (Rate + Total Value + Bulk Upload) ---------------- */
+/* ---------------- INVENTORY VIEW (12 Categories + Subcategories CRUD + Rate + Total Value + Bulk Upload) ---------------- */
 export const InventoryView: React.FC<{
   items: SsInventoryItem[];
+  settings: SsSettings;
+  onSaveSettings: (next: SsSettings) => Promise<void>;
   onRefresh: () => void;
   onNotify: (m: string) => void;
-}> = ({ items, onRefresh, onNotify }) => {
+}> = ({ items, settings, onSaveSettings, onRefresh, onNotify }) => {
+  const categories: SsInventoryCategory[] =
+    Array.isArray(settings.inventory_categories) && settings.inventory_categories.length > 0
+      ? settings.inventory_categories
+      : DEFAULT_INVENTORY_CATEGORIES;
+
   const [form, setForm] = useState({
     name: '',
-    category: 'Groceries',
+    category: categories[0]?.name || 'Grocery & Raw Materials',
+    subcategory: categories[0]?.subcategories[0] || '',
     unit: 'kg',
     stock: '' as string | number,
     min_alert: 5,
     unit_cost: '' as string | number,
   });
+  const [catFilter, setCatFilter] = useState('All');
   const [showBulk, setShowBulk] = useState(false);
   const [bulkText, setBulkText] = useState('');
   const [importing, setImporting] = useState(false);
+
+  // Category & Subcategory Manager state
+  const [showCatMgr, setShowCatMgr] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatName, setEditingCatName] = useState('');
+  const [newSubByCat, setNewSubByCat] = useState<Record<string, string>>({});
+  const [editingSub, setEditingSub] = useState<{ catId: string; oldName: string; nextName: string } | null>(null);
+
+  const selectedCatObj = categories.find((c) => c.name === form.category) || categories[0];
+
+  const filteredItems = useMemo(
+    () => items.filter((it) => catFilter === 'All' || it.category === catFilter),
+    [items, catFilter]
+  );
 
   const totalInventoryValue = useMemo(
     () => items.reduce((s, it) => s + Number(it.stock || 0) * Number(it.unit_cost || 0), 0),
     [items]
   );
+
+  const saveCategories = async (next: SsInventoryCategory[], message: string) => {
+    await onSaveSettings({ ...settings, inventory_categories: next });
+    onNotify(message);
+  };
+
+  const addCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nm = newCatName.trim();
+    if (!nm) return;
+    if (categories.some((c) => c.name.toLowerCase() === nm.toLowerCase())) {
+      onNotify('Category already exists.');
+      return;
+    }
+    const next = [...categories, { id: `cat-${Date.now()}`, name: nm, subcategories: [] }];
+    setNewCatName('');
+    await saveCategories(next, `Added category "${nm}".`);
+  };
+
+  const renameCategory = async (catId: string) => {
+    const nm = editingCatName.trim();
+    if (!nm) return;
+    const next = categories.map((c) => (c.id === catId ? { ...c, name: nm } : c));
+    setEditingCatId(null);
+    await saveCategories(next, `Renamed category to "${nm}".`);
+  };
+
+  const deleteCategory = async (catId: string) => {
+    const cat = categories.find((c) => c.id === catId);
+    if (!cat || !window.confirm(`Delete category "${cat.name}" and its subcategories?`)) return;
+    const next = categories.filter((c) => c.id !== catId);
+    await saveCategories(next, `Deleted category "${cat.name}".`);
+  };
+
+  const addSubcategory = async (catId: string) => {
+    const sub = (newSubByCat[catId] || '').trim();
+    if (!sub) return;
+    const next = categories.map((c) => {
+      if (c.id !== catId) return c;
+      if (c.subcategories.some((s) => s.toLowerCase() === sub.toLowerCase())) return c;
+      return { ...c, subcategories: [...c.subcategories, sub] };
+    });
+    setNewSubByCat((p) => ({ ...p, [catId]: '' }));
+    await saveCategories(next, `Added subcategory "${sub}".`);
+  };
+
+  const saveRenameSub = async () => {
+    if (!editingSub) return;
+    const nm = editingSub.nextName.trim();
+    if (!nm) return;
+    const next = categories.map((c) =>
+      c.id === editingSub.catId
+        ? { ...c, subcategories: c.subcategories.map((s) => (s === editingSub.oldName ? nm : s)) }
+        : c
+    );
+    setEditingSub(null);
+    await saveCategories(next, `Renamed subcategory to "${nm}".`);
+  };
+
+  const deleteSubcategory = async (catId: string, subName: string) => {
+    const next = categories.map((c) =>
+      c.id === catId ? { ...c, subcategories: c.subcategories.filter((s) => s !== subName) } : c
+    );
+    await saveCategories(next, `Removed subcategory "${subName}".`);
+  };
 
   const adjust = async (item: SsInventoryItem, delta: number) => {
     if (!supabase) return;
@@ -94,11 +185,12 @@ export const InventoryView: React.FC<{
         })
         .map((r) => ({
           name: (r[0] || '').trim(),
-          category: (r[1] || 'Groceries').trim() || 'Groceries',
+          category: (r[1] || 'Grocery & Raw Materials').trim() || 'Grocery & Raw Materials',
           stock: Number(r[2]) || 0,
           unit_cost: Number(r[3]) || 0,
           unit: (r[4] || 'kg').trim() || 'kg',
           min_alert: Number(r[5]) || 5,
+          ...(r[6] ? { subcategory: r[6].trim() } : {}),
         }));
 
       if (payload.length === 0) {
@@ -124,22 +216,117 @@ export const InventoryView: React.FC<{
       <div className="flex flex-wrap justify-between items-center gap-2">
         <div>
           <h2 className="text-lg font-extrabold text-[#0F3A22]">Inventory &amp; Stock Management</h2>
-          <p className="text-xs text-slate-500">Auto-deducts in real time when dishes with recipes are sold.</p>
+          <p className="text-xs text-slate-500">{categories.length} Categories · Auto-deducts in real time when dishes with recipes are sold.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#0F3A22]">
             Total Value: ₹{totalInventoryValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
           </span>
+          <button onClick={() => setShowCatMgr((v) => !v)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold">
+            Manage Categories
+          </button>
           <button onClick={() => setShowBulk((v) => !v)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EA580C] text-white text-xs font-bold">
             <Upload className="w-3.5 h-3.5" /> Bulk Upload
           </button>
           {items.length === 0 && (
-            <button onClick={loadStarter} className="px-3.5 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold">
+            <button onClick={loadStarter} className="px-3.5 py-2 rounded-xl border bg-white text-xs font-bold">
               + Load Starter
             </button>
           )}
         </div>
       </div>
+
+      {/* MANAGE CATEGORIES & SUBCATEGORIES PANEL */}
+      {showCatMgr && (
+        <div className="bg-white border-2 border-[#0F3A22]/20 rounded-2xl p-5 space-y-4 text-xs shadow-sm">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#0F3A22]">Manage Inventory Categories &amp; Subcategories</h3>
+              <p className="text-[11px] text-slate-500">Create, edit/rename, or delete any category and subcategory.</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  if (window.confirm('Reset categories back to the 12 default restaurant categories?')) {
+                    saveCategories(DEFAULT_INVENTORY_CATEGORIES, 'Reset to 12 default inventory categories.');
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg border text-[11px] font-bold"
+              >
+                Reset 12 Defaults
+              </button>
+              <button onClick={() => setShowCatMgr(false)} className="p-1.5 rounded-lg border"><X className="w-4 h-4" /></button>
+            </div>
+          </div>
+
+          <form onSubmit={addCategory} className="flex gap-2">
+            <input
+              value={newCatName}
+              onChange={(e) => setNewCatName(e.target.value)}
+              placeholder="New Category Name (e.g. Dry Goods & Snacks)"
+              className="flex-1 px-3 py-2 rounded-xl border"
+            />
+            <button type="submit" className="px-4 py-2 rounded-xl bg-[#EA580C] text-white font-bold">+ Add Category</button>
+          </form>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
+            {categories.map((cat) => (
+              <div key={cat.id} className="p-3.5 rounded-xl border bg-slate-50 space-y-2.5">
+                <div className="flex justify-between items-center gap-2">
+                  {editingCatId === cat.id ? (
+                    <div className="flex flex-1 gap-1.5">
+                      <input value={editingCatName} onChange={(e) => setEditingCatName(e.target.value)} className="flex-1 px-2 py-1 rounded border bg-white font-bold" />
+                      <button onClick={() => renameCategory(cat.id)} className="px-2 py-1 rounded bg-[#0F3A22] text-white font-bold"><Check className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => setEditingCatId(null)} className="px-2 py-1 rounded border bg-white"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                  ) : (
+                    <>
+                      <strong className="text-[#0F3A22] text-xs">{cat.name} <span className="text-slate-400 font-normal">({cat.subcategories.length})</span></strong>
+                      <div className="flex gap-1.5 shrink-0">
+                        <button onClick={() => { setEditingCatId(cat.id); setEditingCatName(cat.name); }} className="text-slate-600 hover:text-[#EA580C]" title="Edit Category"><Pencil className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => deleteCategory(cat.id)} className="text-rose-500" title="Delete Category"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {cat.subcategories.map((sub) => {
+                    const isEd = editingSub && editingSub.catId === cat.id && editingSub.oldName === sub;
+                    if (isEd && editingSub) {
+                      return (
+                        <div key={sub} className="flex items-center gap-1 bg-white border rounded-lg px-1.5 py-0.5">
+                          <input value={editingSub.nextName} onChange={(e) => setEditingSub({ ...editingSub, nextName: e.target.value })} className="w-28 text-[11px] outline-none" />
+                          <button onClick={saveRenameSub} className="text-emerald-700"><Check className="w-3 h-3" /></button>
+                          <button onClick={() => setEditingSub(null)} className="text-slate-400"><X className="w-3 h-3" /></button>
+                        </div>
+                      );
+                    }
+                    return (
+                      <span key={sub} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border text-[11px]">
+                        <span>{sub}</span>
+                        <button onClick={() => setEditingSub({ catId: cat.id, oldName: sub, nextName: sub })} className="text-slate-400 hover:text-[#EA580C]" title="Edit Subcategory"><Pencil className="w-2.5 h-2.5" /></button>
+                        <button onClick={() => deleteSubcategory(cat.id, sub)} className="text-slate-400 hover:text-rose-600" title="Delete Subcategory"><X className="w-2.5 h-2.5" /></button>
+                      </span>
+                    );
+                  })}
+                </div>
+
+                <div className="flex gap-1.5">
+                  <input
+                    value={newSubByCat[cat.id] || ''}
+                    onChange={(e) => setNewSubByCat((p) => ({ ...p, [cat.id]: e.target.value }))}
+                    placeholder="Add subcategory..."
+                    className="flex-1 px-2.5 py-1 rounded-lg border bg-white text-[11px]"
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubcategory(cat.id); } }}
+                  />
+                  <button type="button" onClick={() => addSubcategory(cat.id)} className="px-2.5 py-1 rounded-lg bg-[#0F3A22] text-white font-bold text-[11px]">+ Sub</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {showBulk && (
         <div className="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 space-y-3 text-xs">
@@ -148,16 +335,14 @@ export const InventoryView: React.FC<{
             <button onClick={() => setShowBulk(false)} className="text-slate-500"><X className="w-4 h-4" /></button>
           </div>
           <p className="text-[11px] text-slate-600">
-            Columns: <code>Item Name, Category, Quantity, Rate, Unit (optional)</code> — Example: <code>Fresh Paneer, Dairy, 10, 340, kg</code>
+            Columns: <code>Item Name, Category, Quantity, Rate, Unit, LowAlert, Subcategory (optional)</code>
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <input type="file" accept=".csv,.txt" onChange={handleBulkFile} className="text-xs" />
-          </div>
+          <input type="file" accept=".csv,.txt" onChange={handleBulkFile} className="text-xs" />
           <textarea
             rows={4}
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
-            placeholder={'Item Name, Category, Quantity, Rate, Unit\nFresh Paneer, Dairy, 10, 340, kg\nCashew (Kaju), Dry Fruits, 2, 850, kg\nCooking Oil, Groceries, 25, 135, ltr'}
+            placeholder={'Item Name, Category, Quantity, Rate, Unit, LowAlert, Subcategory\nFresh Paneer, Dairy & Bakery Products, 10, 340, kg, 4, Paneer\nCooking Oil, Grocery & Raw Materials, 25, 135, ltr, 8, Cooking Oil & Ghee'}
             className="w-full p-3 rounded-xl border bg-white font-mono text-[11px]"
           />
           <button disabled={importing || !bulkText.trim()} onClick={handleBulkImport} className="px-4 py-2 rounded-xl bg-[#0F3A22] text-white font-bold disabled:opacity-50">
@@ -170,34 +355,69 @@ export const InventoryView: React.FC<{
         onSubmit={async (e) => {
           e.preventDefault();
           if (!supabase) return;
-          await supabase.from('ss_inventory').insert({
+          const payload: Record<string, any> = {
             name: form.name.trim(),
-            category: form.category.trim() || 'Groceries',
+            category: form.category,
             unit: form.unit.trim() || 'kg',
             stock: Number(form.stock) || 0,
             min_alert: Number(form.min_alert) || 5,
             unit_cost: Number(form.unit_cost) || 0,
-          });
-          setForm({ name: '', category: 'Groceries', unit: 'kg', stock: '', min_alert: 5, unit_cost: '' });
+          };
+          if (form.subcategory) payload.subcategory = form.subcategory;
+          let { error } = await supabase.from('ss_inventory').insert(payload);
+          if (error && error.message?.includes('subcategory')) {
+            delete payload.subcategory;
+            ({ error } = await supabase.from('ss_inventory').insert(payload));
+          }
+          if (error) {
+            onNotify(`Add failed: ${error.message}`);
+            return;
+          }
+          setForm({ ...form, name: '', stock: '', unit_cost: '' });
           onNotify('Inventory item added.');
           onRefresh();
         }}
         className="bg-white p-4 rounded-2xl border grid grid-cols-2 sm:grid-cols-7 gap-2 text-xs"
       >
-        <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Item Name *" className="px-3 py-2 rounded-lg border col-span-2" />
-        <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Category" className="px-3 py-2 rounded-lg border" />
+        <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Item Name *" className="px-3 py-2 rounded-lg border" />
+        <select
+          value={form.category}
+          onChange={(e) => {
+            const c = categories.find((x) => x.name === e.target.value);
+            setForm({ ...form, category: e.target.value, subcategory: c?.subcategories[0] || '' });
+          }}
+          className="px-2.5 py-2 rounded-lg border bg-white"
+        >
+          {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+        </select>
+        <select
+          value={form.subcategory}
+          onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+          className="px-2.5 py-2 rounded-lg border bg-white"
+        >
+          <option value="">Subcategory (optional)</option>
+          {(selectedCatObj?.subcategories || []).map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
         <input type="number" step="any" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="Quantity" className="px-3 py-2 rounded-lg border" />
         <input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="Unit (kg/ltr)" className="px-3 py-2 rounded-lg border" />
         <input type="number" step="any" value={form.unit_cost} onChange={(e) => setForm({ ...form, unit_cost: e.target.value })} placeholder="Rate (₹)" className="px-3 py-2 rounded-lg border" />
         <button type="submit" className="px-3 py-2 rounded-lg bg-[#EA580C] text-white font-bold">+ Add</button>
       </form>
 
+      <div className="flex flex-wrap gap-2 items-center text-xs">
+        <span className="font-bold text-slate-500">Filter by Category:</span>
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="px-3 py-1.5 rounded-xl border bg-white font-semibold">
+          <option value="All">All Categories ({items.length})</option>
+          {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+        </select>
+      </div>
+
       <div className="bg-white rounded-2xl border overflow-x-auto">
         <table className="w-full text-xs text-left">
           <thead className="border-b bg-slate-50 text-slate-500">
             <tr>
               <th className="p-3">Item</th>
-              <th>Category</th>
+              <th>Category / Subcategory</th>
               <th>Qty</th>
               <th>Rate (₹)</th>
               <th>Total Value (₹)</th>
@@ -206,13 +426,16 @@ export const InventoryView: React.FC<{
             </tr>
           </thead>
           <tbody className="divide-y">
-            {items.map((it) => {
+            {filteredItems.map((it) => {
               const low = Number(it.stock) <= Number(it.min_alert);
               const val = Number(it.stock || 0) * Number(it.unit_cost || 0);
               return (
                 <tr key={it.id}>
                   <td className="p-3 font-bold">{it.name}</td>
-                  <td>{it.category}</td>
+                  <td>
+                    <div className="font-semibold text-slate-800">{it.category}</div>
+                    {it.subcategory && <div className="text-[10px] text-slate-500">{it.subcategory}</div>}
+                  </td>
                   <td className="font-mono font-bold">{Number(it.stock).toLocaleString('en-IN', { maximumFractionDigits: 3 })} {it.unit}</td>
                   <td className="font-mono">₹{Number(it.unit_cost || 0).toLocaleString('en-IN')}</td>
                   <td className="font-mono font-bold text-[#0F3A22]">₹{val.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>

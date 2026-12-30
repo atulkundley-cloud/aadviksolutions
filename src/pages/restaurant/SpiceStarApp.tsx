@@ -1041,7 +1041,15 @@ export const SpiceStarApp: React.FC = () => {
             </div>
           )}
 
-          {tab === 'inventory' && <InventoryView items={inventory} onRefresh={refresh} onNotify={setMsg} />}
+          {tab === 'inventory' && (
+            <InventoryView
+              items={inventory}
+              settings={settings}
+              onSaveSettings={saveSettings}
+              onRefresh={refresh}
+              onNotify={setMsg}
+            />
+          )}
           {tab === 'expenses' && <ExpensesView expenses={expenses} onRefresh={refresh} onNotify={setMsg} />}
           {tab === 'customers' && (
             <div className="bg-white rounded-2xl border overflow-x-auto"><table className="w-full text-xs text-left"><thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Name</th><th>Phone</th><th>Visits</th><th>Total Spend</th></tr></thead><tbody className="divide-y">{customers.map((c) => <tr key={c.id}><td className="p-3 font-bold">{c.name}</td><td className="font-mono">{c.phone}</td><td>{c.visits}</td><td className="font-bold">₹{Number(c.total_spend).toLocaleString('en-IN')}</td></tr>)}</tbody></table></div>

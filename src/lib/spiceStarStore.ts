@@ -126,10 +126,183 @@ export interface SsCustomer {
   last_visit: string;
 }
 
+export interface SsInventoryCategory {
+  id: string;
+  name: string;
+  subcategories: string[];
+}
+
+export const DEFAULT_INVENTORY_CATEGORIES: SsInventoryCategory[] = [
+  {
+    id: 'cat-1',
+    name: 'Grocery & Raw Materials',
+    subcategories: [
+      'Rice, Atta, Maida',
+      'Pulses & Dal',
+      'Sugar, Salt, Spices',
+      'Cooking Oil & Ghee',
+      'Sauces & Vinegar',
+      'Dry Fruits',
+      'Masala & Seasoning',
+    ],
+  },
+  {
+    id: 'cat-2',
+    name: 'Vegetables & Fruits',
+    subcategories: [
+      'Fresh Vegetables',
+      'Leafy Vegetables',
+      'Fresh Fruits',
+      'Frozen Vegetables',
+      'Herbs & Salad Items',
+    ],
+  },
+  {
+    id: 'cat-3',
+    name: 'Dairy & Bakery Products',
+    subcategories: [
+      'Milk',
+      'Paneer',
+      'Cheese',
+      'Butter',
+      'Cream',
+      'Curd',
+      'Bread',
+      'Cake Materials',
+      'Baking Powder & Yeast',
+    ],
+  },
+  {
+    id: 'cat-4',
+    name: 'Meat, Seafood & Poultry',
+    subcategories: [
+      'Chicken',
+      'Mutton',
+      'Fish',
+      'Prawns',
+      'Eggs',
+      'Frozen Meat',
+      'Seafood',
+    ],
+  },
+  {
+    id: 'cat-5',
+    name: 'Beverages & Drinks',
+    subcategories: [
+      'Soft Drinks',
+      'Packaged Water',
+      'Juices',
+      'Tea & Coffee',
+      'Energy Drinks',
+      'Syrups',
+      'Beverage Concentrates',
+    ],
+  },
+  {
+    id: 'cat-6',
+    name: 'Kitchen Consumables',
+    subcategories: [
+      'Aluminium Foil',
+      'Butter Paper',
+      'Cling Film',
+      'Tissue Paper',
+      'Disposable Gloves',
+      'Kitchen Towels',
+      'Cleaning Cloth',
+    ],
+  },
+  {
+    id: 'cat-7',
+    name: 'Packaging Materials',
+    subcategories: [
+      'Food Containers',
+      'Pizza Boxes',
+      'Burger Boxes',
+      'Paper Bags',
+      'Disposable Plates',
+      'Disposable Cups',
+      'Spoons & Forks',
+      'Takeaway Packaging',
+      'Delivery Seals',
+    ],
+  },
+  {
+    id: 'cat-8',
+    name: 'Cleaning & Hygiene',
+    subcategories: [
+      'Dishwashing Liquid',
+      'Floor Cleaner',
+      'Surface Cleaner',
+      'Sanitizer',
+      'Handwash',
+      'Toilet Cleaner',
+      'Garbage Bags',
+      'Pest Control Supplies',
+    ],
+  },
+  {
+    id: 'cat-9',
+    name: 'Kitchen Equipment & Tools',
+    subcategories: [
+      'Knives',
+      'Chopping Boards',
+      'Utensils',
+      'Pans & Pots',
+      'Trays',
+      'Storage Containers',
+      'Gas Burners',
+      'Small Kitchen Appliances',
+    ],
+  },
+  {
+    id: 'cat-10',
+    name: 'Restaurant Service Items',
+    subcategories: [
+      'Plates',
+      'Bowls',
+      'Glasses',
+      'Cups & Saucers',
+      'Spoons & Forks',
+      'Serving Trays',
+      'Table Mats',
+      'Napkins',
+      'Cutlery Sets',
+    ],
+  },
+  {
+    id: 'cat-11',
+    name: 'Staff & Housekeeping Supplies',
+    subcategories: [
+      'Staff Uniforms',
+      'Aprons',
+      'Caps',
+      'Hairnets',
+      'Safety Gloves',
+      'Mops',
+      'Brooms',
+      'Brushes',
+    ],
+  },
+  {
+    id: 'cat-12',
+    name: 'Maintenance & Utilities',
+    subcategories: [
+      'LPG Cylinders',
+      'Electrical Supplies',
+      'Plumbing Materials',
+      'Repair Parts',
+      'Batteries',
+      'Water Filters',
+      'Equipment Spare Parts',
+    ],
+  },
+];
+
 export interface SsInventoryItem {
   id: string;
   name: string;
   category: string;
+  subcategory?: string;
   unit: string;
   stock: number;
   min_alert: number;
@@ -172,6 +345,7 @@ export interface SsSettings {
   invoice_header: string;
   invoice_footer: string;
   upi_id?: string;
+  inventory_categories?: SsInventoryCategory[];
   role_permissions: Record<SsRole, SsModule[]>;
   lock_minutes: number;
 }
@@ -192,6 +366,7 @@ export const DEFAULT_SETTINGS: SsSettings = {
   invoice_header: 'TAX INVOICE',
   invoice_footer: 'Thank you for visiting! Good Food & Great Memories.',
   upi_id: '',
+  inventory_categories: DEFAULT_INVENTORY_CATEGORIES,
   role_permissions: DEFAULT_ROLE_PERMISSIONS,
   lock_minutes: 10,
 };
@@ -491,6 +666,15 @@ export async function loadAllSpiceStarData() {
     inventory: (inv.data || []) as SsInventoryItem[],
     expenses: (exp.data || []) as SsExpense[],
     staff: (stf.data || []) as SsStaffMember[],
-    settings: set.data ? ({ ...DEFAULT_SETTINGS, ...set.data } as SsSettings) : DEFAULT_SETTINGS,
+    settings: set.data
+      ? ({
+          ...DEFAULT_SETTINGS,
+          ...set.data,
+          inventory_categories:
+            Array.isArray(set.data.inventory_categories) && set.data.inventory_categories.length > 0
+              ? set.data.inventory_categories
+              : DEFAULT_INVENTORY_CATEGORIES,
+        } as SsSettings)
+      : DEFAULT_SETTINGS,
   };
 }
