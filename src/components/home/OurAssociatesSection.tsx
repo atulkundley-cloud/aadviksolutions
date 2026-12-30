@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Handshake } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 
 export const OurAssociatesSection: React.FC = () => {
@@ -26,7 +26,6 @@ export const OurAssociatesSection: React.FC = () => {
           className="text-center max-w-2xl mx-auto mb-14"
         >
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#EA580C] font-bold mb-3">
-            <Handshake className="w-4 h-4" />
             <span>Strategic Ecosystem</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight font-display">
