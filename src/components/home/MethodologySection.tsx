@@ -68,10 +68,10 @@ export const MethodologySection: React.FC = () => {
         setSpot((s) => ({ ...s, active: false }));
         setHoveredStep(null);
       }}
-      className="py-20 sm:py-24 relative border-t border-white/10 overflow-hidden"
+      className="py-20 sm:py-24 relative border-t border-amber-200/15 overflow-hidden"
       style={{
         background:
-          'linear-gradient(155deg, #0B1120 0%, #111A2E 52%, #0D1426 100%)',
+          'linear-gradient(155deg, #1A100A 0%, #26160D 52%, #150E0A 100%)',
       }}
     >
       {/* Interactive Mouse-Tracking Spotlight */}
@@ -79,8 +79,8 @@ export const MethodologySection: React.FC = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-500"
         style={{
-          opacity: spot.active ? 1 : 0.7,
-          background: `radial-gradient(560px circle at ${spot.x}% ${spot.y}%, rgba(255,107,0,0.18), rgba(56,189,248,0.09) 40%, transparent 72%)`,
+          opacity: spot.active ? 1 : 0.75,
+          background: `radial-gradient(560px circle at ${spot.x}% ${spot.y}%, rgba(255,107,0,0.22), rgba(245,158,11,0.10) 42%, transparent 72%)`,
         }}
       />
 
@@ -90,7 +90,7 @@ export const MethodologySection: React.FC = () => {
         className="pointer-events-none absolute inset-0 opacity-[0.12]"
         style={{
           backgroundImage:
-            'linear-gradient(rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.35) 1px, transparent 1px)',
+            'linear-gradient(rgba(253,186,116,0.32) 1px, transparent 1px), linear-gradient(90deg, rgba(253,186,116,0.32) 1px, transparent 1px)',
           backgroundSize: '44px 44px',
         }}
       />
@@ -104,7 +104,7 @@ export const MethodologySection: React.FC = () => {
             : { x: [0, 36, 0], y: [0, -24, 0], scale: [1, 1.08, 1] }
         }
         transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[110px] opacity-25"
+        className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[110px] opacity-30"
         style={{ background: '#FF6B00' }}
       />
       <motion.div
@@ -115,8 +115,8 @@ export const MethodologySection: React.FC = () => {
             : { x: [0, -32, 0], y: [0, 26, 0], scale: [1, 1.1, 1] }
         }
         transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full blur-[120px] opacity-20"
-        style={{ background: '#38BDF8' }}
+        className="pointer-events-none absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full blur-[120px] opacity-25"
+        style={{ background: '#D97706' }}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -147,7 +147,7 @@ export const MethodologySection: React.FC = () => {
             animate={isInView ? { scaleX: 1 } : undefined}
             transition={{ duration: 1.0, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: '0% 50%' }}
-            className="hidden lg:block absolute top-[115px] left-12 right-12 h-[2px] bg-gradient-to-r from-[#FF6B00]/60 via-sky-400/50 to-[#FF6B00]/60 pointer-events-none z-0"
+            className="hidden lg:block absolute top-[115px] left-12 right-12 h-[2px] bg-gradient-to-r from-[#FF6B00]/65 via-amber-400/55 to-[#FF6B00]/65 pointer-events-none z-0"
           />
 
           {/* 4-Step Cards Grid */}
