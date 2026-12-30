@@ -295,6 +295,32 @@ const waAppMeta = `<!-- AADVIK_OG_START -->
     <!-- AADVIK_OG_END -->`;
 fs.writeFileSync(path.join(waAppDir, 'index.html'), baseHtml.replace(MARKER_RE, waAppMeta), 'utf8');
 
+// Generate dedicated standalone PWA & OG preview HTML shell for /spicestar (noindex, NOT in sitemap!)
+const spiceStarDir = path.join(DIST_DIR, 'spicestar');
+fs.mkdirSync(spiceStarDir, { recursive: true });
+const spiceStarMeta = `<!-- AADVIK_OG_START -->
+    <title>Spice Star Family Dhaba — Tech Partner: Aadvik Solutions</title>
+    <meta name="description" content="Spice Star Family Dhaba — Come Hungry, Leave Happy! Tech Partner: Aadvik Solutions" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0F3A22" />
+    <link rel="manifest" href="/restaurant/manifest.webmanifest" />
+    <link rel="icon" type="image/jpeg" href="/restaurant/spice-star-logo.jpg" />
+    <link rel="apple-touch-icon" href="/restaurant/spice-star-logo.jpg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="${SITE_URL}/spicestar" />
+    <meta property="og:site_name" content="Spice Star Family Dhaba" />
+    <meta property="og:title" content="Spice Star Family Dhaba" />
+    <meta property="og:description" content="Spice Star Family Dhaba — Come Hungry, Leave Happy! Tech Partner: Aadvik Solutions" />
+    <meta property="og:image" content="${SITE_URL}/restaurant/spice-star-logo.jpg" />
+    <meta property="og:image:secure_url" content="${SITE_URL}/restaurant/spice-star-logo.jpg" />
+    <meta property="og:image:alt" content="Spice Star Family Dhaba Logo" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Spice Star Family Dhaba" />
+    <meta name="twitter:description" content="Spice Star Family Dhaba — Come Hungry, Leave Happy! Tech Partner: Aadvik Solutions" />
+    <meta name="twitter:image" content="${SITE_URL}/restaurant/spice-star-logo.jpg" />
+    <!-- AADVIK_OG_END -->`;
+fs.writeFileSync(path.join(spiceStarDir, 'index.html'), baseHtml.replace(MARKER_RE, spiceStarMeta), 'utf8');
+
 const indexableCount = OG_ROUTES.filter(
   (r) => r.indexable !== false && (!r.canonicalPath || r.canonicalPath === r.path)
 ).length;
