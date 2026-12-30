@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   BookOpen,
   CalendarClock,
   CheckCircle2,
   ChefHat,
+  Download,
   FileText,
   Grid2X2,
+  IndianRupee,
   KeyRound,
   LayoutDashboard,
   Link2,
@@ -24,6 +27,7 @@ import {
   Search,
   Settings,
   Trash2,
+  TrendingUp,
   UserCog,
   Users,
   UtensilsCrossed,
@@ -175,6 +179,11 @@ export const SpiceStarApp: React.FC = () => {
   const [pinErr, setPinErr] = useState('');
   const idleTimerRef = useRef<number | null>(null);
 
+  // Standalone Desktop / Mobile PWA Install Prompt
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+  const [dashRange, setDashRange] = useState<'today' | '7d' | 'month'>('today');
+
   // App state
   const [loading, setLoading] = useState(false);
   const [missingTables, setMissingTables] = useState(false);
@@ -227,7 +236,61 @@ export const SpiceStarApp: React.FC = () => {
       document.head.appendChild(robotsMeta);
     }
     robotsMeta.content = 'noindex, nofollow';
+
+    // Attach Spice Star's dedicated standalone PWA manifest & icon (ONLY for /spicestar!)
+    let manifestLink = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
+    const prevManifest = manifestLink?.getAttribute('href') || null;
+    if (!manifestLink) {
+      manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      document.head.appendChild(manifestLink);
+    }
+    manifestLink.href = '/restaurant/manifest.webmanifest';
+
+    let appleIcon = document.querySelector('link[rel="apple-touch-icon"]') as HTMLLinkElement | null;
+    if (!appleIcon) {
+      appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      document.head.appendChild(appleIcon);
+    }
+    appleIcon.href = SPICE_STAR.logoUrl;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/spicestar-sw.js', { scope: '/spicestar' }).catch(() => {});
+    }
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onAppInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+
+    if (window.matchMedia?.('(display-mode: standalone)').matches) {
+      setIsInstalled(true);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+      if (manifestLink && prevManifest) manifestLink.href = prevManifest;
+    };
   }, []);
+
+  const handleInstallApp = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice?.outcome === 'accepted') setIsInstalled(true);
+      setInstallPrompt(null);
+    } else {
+      setMsg('To install: Open browser menu (⋮ / Share) → "Install app" or "Add to Home Screen".');
+    }
+  };
 
   const refresh = useCallback(async () => {
     if (!ssUser || !isSsAuthorized) return;
@@ -731,7 +794,7 @@ export const SpiceStarApp: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#FFF8F0] text-slate-900">
+    <div className="min-h-screen flex bg-[#F4F7FB] text-slate-900">
       <aside className="hidden lg:flex w-60 flex-col bg-[#0F3A22] sticky top-0 h-screen shrink-0">{sidebarContent}</aside>
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/50 flex">
@@ -753,6 +816,15 @@ export const SpiceStarApp: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {!isInstalled && (
+              <button
+                onClick={handleInstallApp}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0F3A22]/30 bg-emerald-50 hover:bg-emerald-100 text-[#0F3A22] text-xs font-bold"
+                title="Install as Desktop / Mobile App"
+              >
+                <Download className="w-3.5 h-3.5" /> Install App
+              </button>
+            )}
             <button onClick={refresh} className="p-2 rounded-lg border text-slate-600 hover:bg-slate-50" title="Refresh"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /></button>
             <button onClick={() => { resetPos(); setTab('pos'); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold">
               <Plus className="w-3.5 h-3.5" /> New Order
@@ -771,58 +843,242 @@ export const SpiceStarApp: React.FC = () => {
           {msg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2"><CheckCircle2 className="w-4 h-4" />{msg}</div>}
           {err && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">{err}</div>}
 
-          {/* DASHBOARD */}
-          {tab === 'dashboard' && (
-            <div className="space-y-5">
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                {[
-                  ['Today Paid Sales', `₹${todayRevenue.toLocaleString('en-IN')}`],
-                  ['Open Unpaid Bills', openOrders.length],
-                  ['Active Kitchen KOTs', activeKots],
-                  ['Occupied Tables', `${occupiedTables} / ${tables.length}`],
-                  ['Expenses Logged', `₹${totalExpenses.toLocaleString('en-IN')}`],
-                  ['Low Stock Alerts', lowStockCount],
-                ].map(([label, val]) => (
-                  <div key={String(label)} className="bg-white rounded-2xl border border-orange-200/60 p-5 shadow-sm">
-                    <div className="text-xs font-semibold text-slate-500">{label}</div>
-                    <div className="text-2xl font-extrabold text-[#0F3A22] mt-1">{val}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {tables.length === 0 && !missingTables && (
-                  <button onClick={async () => { await supabase?.from('ss_tables').insert(STARTER_TABLES); setMsg('Loaded 6 starter tables.'); refresh(); }} className="px-4 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold">+ Load 6 Starter Tables</button>
-                )}
-                {menu.length === 0 && !missingTables && (
-                  <button onClick={async () => { await supabase?.from('ss_menu_items').insert(STARTER_MENU); setMsg('Loaded 12 starter dishes.'); refresh(); }} className="px-4 py-2 rounded-xl bg-[#EA580C] text-white text-xs font-bold">+ Load 12 Starter Dishes</button>
-                )}
-              </div>
+          {/* DASHBOARD — Clean PakkaChittha-style Restaurant Operations Console */}
+          {tab === 'dashboard' && (() => {
+            const now = new Date();
+            const todayIso = now.toISOString().slice(0, 10);
+            const sevenAgoIso = new Date(now.getTime() - 6 * 86400000).toISOString().slice(0, 10);
+            const monthIso = todayIso.slice(0, 7);
+            const inRange = (dStr: string) => {
+              const d = (dStr || '').slice(0, 10);
+              if (dashRange === 'today') return d === todayIso;
+              if (dashRange === '7d') return d >= sevenAgoIso;
+              return d.slice(0, 7) === monthIso;
+            };
+            const rangePaidOrders = orders.filter((o) => o.payment_status === 'paid' && inRange(o.created_at));
+            const rangeSales = rangePaidOrders.reduce((s, o) => s + Number(o.total), 0);
+            const rangeExpenses = expenses.filter((e) => inRange(e.expense_date)).reduce((s, e) => s + Number(e.amount), 0);
+            const rangeProfit = rangeSales - rangeExpenses;
+            const availTables = tables.filter((t) => t.status === 'available').length;
+            const reservedTables = tables.filter((t) => t.status === 'reserved').length;
+            const lowStockItems = inventory.filter((i) => Number(i.stock) <= Number(i.min_alert)).slice(0, 5);
+            const recentOrders = orders.slice(0, 5);
 
-              {openOrders.length > 0 && (
-                <div className="bg-white rounded-2xl border border-orange-200 p-5 space-y-3 shadow-sm">
-                  <div className="flex justify-between items-center">
-                    <h3 className="text-sm font-extrabold text-[#0F3A22]">Live Unbilled Tables &amp; Orders ({openOrders.length})</h3>
-                    <button onClick={() => setTab('tables')} className="text-xs font-bold text-[#EA580C] underline">View All Tables</button>
+            return (
+              <div className="space-y-5">
+                {/* 1) Hero Control Card */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-md bg-[#0F172A] text-white text-[10px] font-bold uppercase tracking-wider">Restaurant POS</span>
+                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">● Live Workspace</span>
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">{settings.business_name}</h1>
+                    <p className="text-xs text-slate-500">{SPICE_STAR.tagline} · {activeRole} Mode</p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                    {openOrders.map((o) => (
-                      <div key={o.id} className="p-3.5 rounded-xl border-2 border-orange-200 bg-orange-50/40 space-y-2">
-                        <div className="flex justify-between items-center">
-                          <span className="font-extrabold text-[#0F3A22]">{o.table_name || ORDER_TYPE_LABELS[o.order_type]}</span>
-                          <span className="font-mono text-[10px] font-bold text-[#EA580C]">{o.order_number}</span>
-                        </div>
-                        <div className="text-[11px] text-slate-600">{o.customer_name} · {(o.items || []).length} items · <strong className="text-[#0F3A22]">₹{Number(o.total).toFixed(2)}</strong></div>
-                        <div className="flex gap-1.5">
-                          <button onClick={() => loadOrderIntoPos(o)} className="flex-1 py-1.5 rounded-lg border bg-white font-bold">Edit / Add</button>
-                          <button onClick={() => settleOrder(o, payMode)} className="flex-1 py-1.5 rounded-lg bg-[#EA580C] text-white font-bold">Settle Bill</button>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                      {([['today', 'Today'], ['7d', '7 Days'], ['month', 'This Month']] as const).map(([id, label]) => (
+                        <button
+                          key={id}
+                          onClick={() => setDashRange(id)}
+                          className={`px-3 py-1.5 rounded-lg font-bold transition-colors ${dashRange === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <button onClick={refresh} className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600" title="Refresh">
+                      <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button onClick={() => { resetPos(); setTab('pos'); }} className="px-4 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white font-bold shadow-sm inline-flex items-center gap-1.5">
+                      <UtensilsCrossed className="w-4 h-4" /> Open Quick POS
+                    </button>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
+
+                {/* 2) 4-Column KPI Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{dashRange === 'today' ? "Today's Sales" : dashRange === '7d' ? '7 Days Sales' : 'Month Sales'}</span>
+                      <IndianRupee className="w-4 h-4 text-slate-400" />
+                    </div>
+                    <div className="text-2xl font-extrabold text-slate-900">₹{rangeSales.toLocaleString('en-IN')}</div>
+                    <div className="text-xs text-slate-500">{rangePaidOrders.length} paid orders · <button onClick={() => setTab('reports')} className="text-[#2563EB] font-semibold hover:underline">Full Report</button></div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tables Status</span>
+                      <Grid2X2 className="w-4 h-4 text-slate-400" />
+                    </div>
+                    <div className="text-2xl font-extrabold text-slate-900">{occupiedTables} Running</div>
+                    <div className="text-xs text-slate-500"><span className="text-emerald-600 font-semibold">{availTables} Available</span> · <span className="text-amber-600 font-semibold">{reservedTables} Reserved</span></div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Kitchen Queue</span>
+                      <ChefHat className="w-4 h-4 text-slate-400" />
+                    </div>
+                    <div className="text-2xl font-extrabold text-slate-900">{activeKots} Pending KOTs</div>
+                    <div className="text-xs"><button onClick={() => setTab('kds')} className="text-[#2563EB] font-semibold hover:underline">Open Kitchen Display ↗</button></div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Collections &amp; Profit</span>
+                      <TrendingUp className="w-4 h-4 text-emerald-600" />
+                    </div>
+                    <div className="text-2xl font-extrabold text-emerald-600">₹{rangeProfit.toLocaleString('en-IN')}</div>
+                    <div className="text-xs text-slate-500">Expenses: <span className="text-rose-600 font-semibold">₹{rangeExpenses.toLocaleString('en-IN')}</span> · Open Bills: <strong className="text-slate-700">{openOrders.length}</strong></div>
+                  </div>
+                </div>
+
+                {/* 3) Quick Actions — 8-Tile Restaurant Operations Grid */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Restaurant Operations</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-xs">
+                    {([
+                      { label: 'Quick POS', icon: UtensilsCrossed, tint: 'bg-emerald-100 text-emerald-700', go: () => { resetPos(); setTab('pos'); } },
+                      { label: 'Tables', icon: Grid2X2, tint: 'bg-blue-100 text-blue-700', go: () => setTab('tables') },
+                      { label: 'Kitchen KDS', icon: ChefHat, tint: 'bg-amber-100 text-amber-700', go: () => setTab('kds') },
+                      { label: 'Menu & AI', icon: BookOpen, tint: 'bg-orange-100 text-orange-700', go: () => setTab('menu') },
+                      { label: 'Inventory', icon: Package, tint: 'bg-slate-100 text-slate-700', go: () => setTab('inventory') },
+                      { label: 'Bookings', icon: CalendarClock, tint: 'bg-purple-100 text-purple-700', go: () => setTab('bookings') },
+                      { label: 'Expenses', icon: Receipt, tint: 'bg-rose-100 text-rose-700', go: () => setTab('expenses') },
+                      { label: 'Reports', icon: BarChart3, tint: 'bg-blue-100 text-blue-700', go: () => setTab('reports') },
+                    ]).map((tile) => {
+                      const Icon = tile.icon;
+                      return (
+                        <button
+                          key={tile.label}
+                          onClick={tile.go}
+                          className="p-3.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition-colors flex flex-col items-center gap-2 text-center"
+                        >
+                          <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${tile.tint}`}>
+                            <Icon className="w-5 h-5" />
+                          </span>
+                          <span className="font-bold text-slate-800 text-[11px]">{tile.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Live Unbilled Tables Strip */}
+                {openOrders.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-orange-200 p-5 space-y-3 shadow-sm">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-extrabold text-slate-900">Live Unbilled Tables &amp; Orders ({openOrders.length})</h3>
+                      <button onClick={() => setTab('tables')} className="text-xs font-bold text-[#2563EB] hover:underline">View All Tables ↗</button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                      {openOrders.map((o) => (
+                        <div key={o.id} className="p-3.5 rounded-xl border border-orange-200 bg-orange-50/40 space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="font-extrabold text-slate-900">{o.table_name || ORDER_TYPE_LABELS[o.order_type]}</span>
+                            <span className="font-mono text-[10px] font-bold text-[#EA580C]">{o.order_number}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-600">{o.customer_name} · {(o.items || []).length} items · <strong className="text-slate-900">₹{Number(o.total).toFixed(2)}</strong></div>
+                          <div className="flex gap-1.5">
+                            <button onClick={() => loadOrderIntoPos(o)} className="flex-1 py-1.5 rounded-lg border bg-white font-bold">Edit / Add</button>
+                            <button onClick={() => settleOrder(o, payMode)} className="flex-1 py-1.5 rounded-lg bg-[#16A34A] text-white font-bold">Settle Bill</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4) 3-Column Bottom Cards: Best-Selling | Low-Stock | Recent Orders */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-extrabold text-slate-900">Best-Selling Items</h3>
+                      <button onClick={() => setTab('reports')} className="text-xs font-semibold text-[#2563EB] hover:underline">Full Report</button>
+                    </div>
+                    {topSellingItems.every((x) => x.sold === 0) ? (
+                      <p className="text-xs text-slate-400 text-center py-8">No sales data yet.</p>
+                    ) : (
+                      <div className="divide-y text-xs">
+                        {topSellingItems.filter((x) => x.sold > 0).slice(0, 5).map(({ item, sold }) => (
+                          <div key={item.id} className="py-2.5 flex justify-between items-center">
+                            <span className="font-bold text-slate-800 truncate">{item.name}</span>
+                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">{sold} sold</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 text-rose-500" /> Low-Stock Ingredients
+                      </h3>
+                      <button onClick={() => setTab('inventory')} className="text-xs font-semibold text-[#2563EB] hover:underline">Manage Stock</button>
+                    </div>
+                    {lowStockItems.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-8">All stock levels are healthy.</p>
+                    ) : (
+                      <div className="divide-y text-xs">
+                        {lowStockItems.map((it) => (
+                          <div key={it.id} className="py-2.5 flex justify-between items-center">
+                            <span className="font-bold text-slate-800 truncate">{it.name}</span>
+                            <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full shrink-0">{it.stock} {it.unit}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-extrabold text-slate-900">Recent Orders</h3>
+                      <button onClick={() => setTab('pos')} className="text-xs font-semibold text-[#2563EB] hover:underline">POS Screen</button>
+                    </div>
+                    {recentOrders.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-8">No orders recorded yet.</p>
+                    ) : (
+                      <div className="divide-y text-xs">
+                        {recentOrders.map((o) => (
+                          <div key={o.id} className="py-2.5 flex justify-between items-center gap-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-800 truncate">{o.order_number} · {o.customer_name}</div>
+                              <div className="text-[10px] text-slate-400">{ORDER_TYPE_LABELS[o.order_type]}</div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="font-extrabold text-slate-900">₹{Number(o.total).toFixed(0)}</div>
+                              <div className={`text-[9px] font-bold uppercase ${o.payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>{o.payment_status}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {!isInstalled && (
+                  <div className="sm:hidden">
+                    <button onClick={handleInstallApp} className="w-full py-2.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5">
+                      <Download className="w-3.5 h-3.5" /> Install App on Phone / Desktop
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  {tables.length === 0 && !missingTables && (
+                    <button onClick={async () => { await supabase?.from('ss_tables').insert(STARTER_TABLES); setMsg('Loaded 6 starter tables.'); refresh(); }} className="px-4 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold">+ Load 6 Starter Tables</button>
+                  )}
+                  {menu.length === 0 && !missingTables && (
+                    <button onClick={async () => { await supabase?.from('ss_menu_items').insert(STARTER_MENU); setMsg('Loaded 12 starter dishes.'); refresh(); }} className="px-4 py-2 rounded-xl bg-[#EA580C] text-white text-xs font-bold">+ Load 12 Starter Dishes</button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* POS & EDITABLE OPEN ORDERS (Dine-in + Swiggy + Zomato + Takeaway + Delivery) */}
           {tab === 'pos' && (

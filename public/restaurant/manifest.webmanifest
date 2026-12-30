@@ -1,0 +1,19 @@
+{
+  "name": "Spice Star Family Dhaba ERP",
+  "short_name": "Spice Star",
+  "description": "Private Restaurant POS, KOT, Billing, Inventory & Reports Software — Tech Partner: Aadvik Solutions",
+  "start_url": "/spicestar",
+  "scope": "/spicestar",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F3A22",
+  "theme_color": "#0F3A22",
+  "icons": [
+    {
+      "src": "/restaurant/spice-star-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,5 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   AlertTriangle,
   Check,
   ChefHat,
@@ -1325,6 +1338,10 @@ export const ReportsView: React.FC<{
   const [fromDate, setFromDate] = useState(todayIso);
   const [toDate, setToDate] = useState(todayIso);
   const [monthVal, setMonthVal] = useState(todayIso.slice(0, 7));
+  const [channelFilter, setChannelFilter] = useState<'all' | SsOrder['order_type']>('all');
+  const [payModeFilter, setPayModeFilter] = useState('all');
+  const [payStatusFilter, setPayStatusFilter] = useState<'all' | 'paid' | 'unpaid'>('all');
+  const [expCatFilter, setExpCatFilter] = useState('all');
 
   const matchesDate = (dateStr: string) => {
     const d = (dateStr || '').slice(0, 10);
@@ -1336,14 +1353,33 @@ export const ReportsView: React.FC<{
     return true;
   };
 
-  const filteredOrders = useMemo(() => orders.filter((o) => matchesDate(o.created_at)), [orders, filterMode, exactDate, fromDate, toDate, monthVal]);
-  const filteredExpenses = useMemo(() => expenses.filter((e) => matchesDate(e.expense_date)), [expenses, filterMode, exactDate, fromDate, toDate, monthVal]);
+  const filteredOrders = useMemo(
+    () =>
+      orders.filter(
+        (o) =>
+          matchesDate(o.created_at) &&
+          (channelFilter === 'all' || o.order_type === channelFilter) &&
+          (payModeFilter === 'all' || (o.payment_mode || '').toLowerCase() === payModeFilter.toLowerCase()) &&
+          (payStatusFilter === 'all' || o.payment_status === payStatusFilter)
+      ),
+    [orders, filterMode, exactDate, fromDate, toDate, monthVal, channelFilter, payModeFilter, payStatusFilter]
+  );
+  const filteredExpenses = useMemo(
+    () =>
+      expenses.filter(
+        (e) =>
+          matchesDate(e.expense_date) &&
+          (expCatFilter === 'all' || e.category === expCatFilter)
+      ),
+    [expenses, filterMode, exactDate, fromDate, toDate, monthVal, expCatFilter]
+  );
 
   const paidOrders = filteredOrders.filter((o) => o.payment_status === 'paid');
   const totalSales = paidOrders.reduce((s, o) => s + Number(o.total), 0);
   const totalGst = paidOrders.reduce((s, o) => s + Number(o.gst_amount), 0);
   const totalExpenses = filteredExpenses.reduce((s, e) => s + Number(e.amount), 0);
   const netProfit = totalSales - totalExpenses;
+  const avgOrderValue = paidOrders.length > 0 ? totalSales / paidOrders.length : 0;
   const totalInventoryValue = inventory.reduce((s, i) => s + Number(i.stock || 0) * Number(i.unit_cost || 0), 0);
 
   const byType = (Object.keys(ORDER_TYPE_LABELS) as SsOrder['order_type'][]).map((ot) => ({
@@ -1351,6 +1387,25 @@ export const ReportsView: React.FC<{
     count: paidOrders.filter((o) => o.order_type === ot).length,
     amount: paidOrders.filter((o) => o.order_type === ot).reduce((s, o) => s + Number(o.total), 0),
   }));
+
+  const dailySeries = useMemo(() => {
+    const map = new Map<string, { date: string; sales: number; expenses: number }>();
+    paidOrders.forEach((o) => {
+      const d = (o.created_at || '').slice(0, 10);
+      const cur = map.get(d) || { date: d, sales: 0, expenses: 0 };
+      cur.sales += Number(o.total || 0);
+      map.set(d, cur);
+    });
+    filteredExpenses.forEach((e) => {
+      const d = (e.expense_date || '').slice(0, 10);
+      const cur = map.get(d) || { date: d, sales: 0, expenses: 0 };
+      cur.expenses += Number(e.amount || 0);
+      map.set(d, cur);
+    });
+    return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
+  }, [paidOrders, filteredExpenses]);
+
+  const PIE_COLORS = ['#0F3A22', '#EA580C', '#168BFF', '#D97706', '#E23744'];
 
   const expenseByCategory = useMemo(() => {
     const map = new Map<string, number>();
@@ -1424,27 +1479,59 @@ export const ReportsView: React.FC<{
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="bg-white rounded-2xl border p-3.5 flex flex-wrap gap-2 items-center text-xs">
-        <span className="font-bold text-slate-600 mr-1">Filter:</span>
-        {([['all', 'All Time'], ['today', 'Today'], ['date', 'By Date'], ['range', 'Date Range'], ['month', 'By Month']] as [DateFilterMode, string][]).map(([m, label]) => (
-          <button key={m} onClick={() => setFilterMode(m)} className={`px-3 py-1.5 rounded-lg font-bold border ${filterMode === m ? 'bg-[#0F3A22] text-white border-[#0F3A22]' : 'bg-slate-50 border-slate-200'}`}>
-            {label}
+      {/* Advanced Multi-Filter Bar */}
+      <div className="bg-white rounded-2xl border p-4 space-y-3 text-xs shadow-sm print:hidden">
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="font-bold text-slate-600 mr-1">Date:</span>
+          {([['all', 'All Time'], ['today', 'Today'], ['date', 'By Date'], ['range', 'Date Range'], ['month', 'By Month']] as [DateFilterMode, string][]).map(([m, label]) => (
+            <button key={m} onClick={() => setFilterMode(m)} className={`px-3 py-1.5 rounded-lg font-bold border transition-colors ${filterMode === m ? 'bg-[#0F3A22] text-white border-[#0F3A22]' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}`}>
+              {label}
+            </button>
+          ))}
+          {filterMode === 'date' && <input type="date" value={exactDate} onChange={(e) => setExactDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />}
+          {filterMode === 'range' && (
+            <div className="flex items-center gap-1.5">
+              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />
+              <span>to</span>
+              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />
+            </div>
+          )}
+          {filterMode === 'month' && <input type="month" value={monthVal} onChange={(e) => setMonthVal(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />}
+        </div>
+
+        <div className="flex flex-wrap gap-2 items-center pt-2 border-t border-slate-100">
+          <select value={channelFilter} onChange={(e) => setChannelFilter(e.target.value as any)} className="px-2.5 py-1.5 rounded-lg border bg-white font-semibold">
+            <option value="all">All Channels</option>
+            {(Object.keys(ORDER_TYPE_LABELS) as SsOrder['order_type'][]).map((k) => <option key={k} value={k}>{ORDER_TYPE_LABELS[k]}</option>)}
+          </select>
+          <select value={payModeFilter} onChange={(e) => setPayModeFilter(e.target.value)} className="px-2.5 py-1.5 rounded-lg border bg-white font-semibold">
+            <option value="all">All Payment Modes</option>
+            <option value="UPI">UPI</option>
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="Online Prepaid">Online Prepaid</option>
+          </select>
+          <select value={payStatusFilter} onChange={(e) => setPayStatusFilter(e.target.value as any)} className="px-2.5 py-1.5 rounded-lg border bg-white font-semibold">
+            <option value="all">All Bill Status</option>
+            <option value="paid">Paid Only</option>
+            <option value="unpaid">Unpaid Only</option>
+          </select>
+          <select value={expCatFilter} onChange={(e) => setExpCatFilter(e.target.value)} className="px-2.5 py-1.5 rounded-lg border bg-white font-semibold">
+            <option value="all">All Expense Categories</option>
+            {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <button
+            type="button"
+            onClick={() => { setFilterMode('all'); setChannelFilter('all'); setPayModeFilter('all'); setPayStatusFilter('all'); setExpCatFilter('all'); }}
+            className="ml-auto px-3 py-1.5 rounded-lg border text-slate-600 font-bold hover:bg-slate-50"
+          >
+            Reset Filters
           </button>
-        ))}
-        {filterMode === 'date' && <input type="date" value={exactDate} onChange={(e) => setExactDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />}
-        {filterMode === 'range' && (
-          <div className="flex items-center gap-1.5">
-            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />
-            <span>to</span>
-            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />
-          </div>
-        )}
-        {filterMode === 'month' && <input type="month" value={monthVal} onChange={(e) => setMonthVal(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />}
+        </div>
       </div>
 
       {/* Category Tabs */}
-      <div className="flex flex-wrap gap-1.5 text-xs">
+      <div className="flex flex-wrap gap-1.5 text-xs print:hidden">
         {([
           ['overview', 'Overview & P&L'],
           ['sales', 'Sales Report'],
@@ -1459,20 +1546,66 @@ export const ReportsView: React.FC<{
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
         {[
           ['Total Paid Sales', `₹${totalSales.toLocaleString('en-IN')}`, 'text-[#0F3A22]'],
           ['Total Expenses', `₹${totalExpenses.toLocaleString('en-IN')}`, 'text-rose-700'],
           ['Net Profit', `₹${netProfit.toLocaleString('en-IN')}`, netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'],
+          ['Avg Order Value', `₹${avgOrderValue.toFixed(0)}`, 'text-blue-700'],
           ['GST Collected', `₹${totalGst.toFixed(2)}`, 'text-[#EA580C]'],
           ['Inventory Value', `₹${totalInventoryValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, 'text-[#0F3A22]'],
         ].map(([label, val, cls]) => (
           <div key={String(label)} className="bg-white p-4 rounded-2xl border shadow-sm">
-            <div className="text-[11px] text-slate-500">{label}</div>
+            <div className="text-[11px] font-semibold text-slate-500">{label}</div>
             <div className={`text-xl font-extrabold mt-1 ${cls}`}>{val}</div>
           </div>
         ))}
       </div>
+
+      {cat === 'overview' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7 bg-white rounded-2xl border p-5 shadow-sm">
+            <h3 className="text-sm font-extrabold text-[#0F3A22] mb-3">Sales vs Expenses Trend</h3>
+            <div className="h-64">
+              {dailySeries.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-xs text-slate-400">No transactions for selected filter.</div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={dailySeries}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="sales" name="Sales (₹)" fill="#0F3A22" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="expenses" name="Expenses (₹)" fill="#EA580C" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+          <div className="lg:col-span-5 bg-white rounded-2xl border p-5 shadow-sm">
+            <h3 className="text-sm font-extrabold text-[#0F3A22] mb-3">Revenue by Order Channel</h3>
+            <div className="h-64">
+              {byType.every((b) => b.amount === 0) ? (
+                <div className="h-full flex items-center justify-center text-xs text-slate-400">No paid orders yet.</div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={byType.filter((b) => b.amount > 0)} dataKey="amount" nameKey="label" cx="50%" cy="50%" innerRadius={48} outerRadius={80} paddingAngle={3}>
+                      {byType.filter((b) => b.amount > 0).map((_entry, idx) => (
+                        <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {cat === 'overview' && (
         <div className="bg-white rounded-2xl border p-5 space-y-3">
