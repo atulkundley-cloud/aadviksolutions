@@ -1364,3 +1364,247 @@ export const ReportsView: React.FC<{
     </div>
   );
 };
+
+/* ---------------- ADMIN-ONLY DANGER ZONE: SELECTIVE RESET TO 0 ---------------- */
+type ResetKey =
+  | 'orders'
+  | 'expenses'
+  | 'inventory_zero'
+  | 'inventory_delete'
+  | 'menu'
+  | 'tables_available'
+  | 'tables_delete'
+  | 'bookings'
+  | 'customers'
+  | 'staff'
+  | 'aggregator_data';
+
+const RESET_OPTIONS: { key: ResetKey; label: string; desc: string }[] = [
+  { key: 'orders', label: 'Orders, Bills & Sales Reports', desc: 'Deletes all orders, KOTs, invoices and resets sales reports to ₹0.' },
+  { key: 'expenses', label: 'Expenses', desc: 'Deletes all daily expense entries and resets expenses to ₹0.' },
+  { key: 'inventory_zero', label: 'Inventory Stock Qty → 0', desc: 'Keeps your inventory items & categories, sets all quantities to 0.' },
+  { key: 'inventory_delete', label: 'Delete All Inventory Items', desc: 'Removes all inventory item rows completely.' },
+  { key: 'menu', label: 'Food Menu & Recipes', desc: 'Deletes all menu dishes and saved AI recipes.' },
+  { key: 'tables_available', label: 'Reset All Tables to Available', desc: 'Keeps all tables, clears occupied/reserved status.' },
+  { key: 'tables_delete', label: 'Delete All Tables', desc: 'Removes all table definitions.' },
+  { key: 'bookings', label: 'Party & Event Bookings', desc: 'Deletes all birthday/kitty/event reservations.' },
+  { key: 'customers', label: 'Customers Directory', desc: 'Deletes saved customer records & visit totals.' },
+  { key: 'staff', label: 'Staff Members', desc: 'Deletes all staff entries and PINs.' },
+  { key: 'aggregator_data', label: 'Swiggy/Zomato Orders & Sync Logs', desc: 'Clears aggregator orders, webhook events & sync logs.' },
+];
+
+export const AdminResetPanel: React.FC<{
+  adminEmail: string;
+  onRefresh: () => void;
+  onNotify: (msg: string) => void;
+}> = ({ adminEmail, onRefresh, onNotify }) => {
+  const [selected, setSelected] = useState<ResetKey[]>([]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [running, setRunning] = useState(false);
+
+  const toggle = (k: ResetKey) => {
+    setSelected((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
+  };
+
+  const executeReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || selected.length === 0) return;
+    setErr('');
+    setRunning(true);
+    try {
+      // 1) Re-authenticate admin with their real password!
+      const { error: authErr } = await supabase.auth.signInWithPassword({
+        email: adminEmail,
+        password,
+      });
+      if (authErr) {
+        setErr('Incorrect password. Reset cancelled for security.');
+        return;
+      }
+
+      // 2) Perform ONLY the checked reset actions
+      const done: string[] = [];
+      for (const k of selected) {
+        if (k === 'orders') {
+          await supabase.from('ss_orders').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Orders & Reports');
+        } else if (k === 'expenses') {
+          await supabase.from('ss_expenses').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Expenses');
+        } else if (k === 'inventory_zero') {
+          await supabase.from('ss_inventory').update({ stock: 0, updated_at: new Date().toISOString() }).neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Inventory Qty → 0');
+        } else if (k === 'inventory_delete') {
+          await supabase.from('ss_inventory').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Inventory Items Deleted');
+        } else if (k === 'menu') {
+          await supabase.from('ss_menu_items').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Menu & Recipes');
+        } else if (k === 'tables_available') {
+          await supabase.from('ss_tables').update({ status: 'available' }).neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Tables Reset to Available');
+        } else if (k === 'tables_delete') {
+          await supabase.from('ss_tables').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Tables Deleted');
+        } else if (k === 'bookings') {
+          await supabase.from('ss_bookings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Party & Event Bookings');
+        } else if (k === 'customers') {
+          await supabase.from('ss_customers').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Customers');
+        } else if (k === 'staff') {
+          await supabase.from('ss_staff').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Staff');
+        } else if (k === 'aggregator_data') {
+          await supabase.from('aggregator_orders').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          await supabase.from('aggregator_sync_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          await supabase.from('aggregator_webhook_events').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          done.push('Aggregator Orders & Logs');
+        }
+      }
+
+      setModalOpen(false);
+      setPassword('');
+      setSelected([]);
+      onNotify(`Reset completed: ${done.join(', ')}.`);
+      onRefresh();
+    } catch (er: any) {
+      setErr(er?.message || 'Reset failed.');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <div className="bg-rose-50/60 border-2 border-rose-200 rounded-2xl p-6 space-y-4 text-xs mt-6">
+      <div className="flex flex-wrap justify-between items-start gap-2">
+        <div>
+          <h3 className="text-base font-extrabold text-rose-800 flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5" /> Danger Zone — Admin Reset Data to 0
+          </h3>
+          <p className="text-rose-700/80 mt-0.5">
+            Tick the items you want to reset. Re-entering your Admin password and warning confirmation are required.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setSelected(RESET_OPTIONS.map((o) => o.key))}
+            className="px-3 py-1.5 rounded-lg border border-rose-300 bg-white text-rose-700 font-bold"
+          >
+            Select All
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelected([])}
+            className="px-3 py-1.5 rounded-lg border bg-white text-slate-600 font-bold"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        {RESET_OPTIONS.map((opt) => {
+          const checked = selected.includes(opt.key);
+          return (
+            <label
+              key={opt.key}
+              className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                checked ? 'bg-rose-100/80 border-rose-400' : 'bg-white border-rose-200/70'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggle(opt.key)}
+                className="mt-0.5 accent-rose-600"
+              />
+              <div>
+                <div className="font-bold text-slate-900">{opt.label}</div>
+                <div className="text-[11px] text-slate-600 mt-0.5">{opt.desc}</div>
+              </div>
+            </label>
+          );
+        })}
+      </div>
+
+      <div className="pt-2">
+        <button
+          type="button"
+          disabled={selected.length === 0}
+          onClick={() => { setErr(''); setPassword(''); setModalOpen(true); }}
+          className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-40"
+        >
+          Reset Selected ({selected.length}) to 0...
+        </button>
+      </div>
+
+      {/* PASSWORD + WARNING CONFIRMATION POPUP */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <form onSubmit={executeReset} className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-rose-300">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h4 className="text-base font-extrabold text-rose-800">Warning: Permanent Reset!</h4>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  This action cannot be undone. The following selected data will be reset/cleared to <strong>0</strong>:
+                </p>
+              </div>
+            </div>
+
+            <ul className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs font-bold text-rose-800 list-disc pl-6 space-y-1">
+              {selected.map((k) => {
+                const label = RESET_OPTIONS.find((o) => o.key === k)?.label || k;
+                return <li key={k}>{label}</li>;
+              })}
+            </ul>
+
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Re-enter Admin Password ({adminEmail})
+              </label>
+              <input
+                type="password"
+                required
+                autoFocus
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password to confirm"
+                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-rose-500 focus:outline-none text-sm"
+              />
+            </div>
+
+            {err && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs">
+                {err}
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="flex-1 py-2.5 rounded-xl border font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={running || !password}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50"
+              >
+                {running ? 'Resetting...' : 'YES, RESET NOW'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};
