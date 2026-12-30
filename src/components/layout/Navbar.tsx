@@ -101,10 +101,9 @@ export const Navbar: React.FC = () => {
                       </Link>
                       <Link
                         to="/whatsapp-automation"
-                        className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-slate-900 hover:bg-orange-50 hover:text-[#EA580C]"
+                        className="block px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-slate-900 hover:bg-orange-50 hover:text-[#EA580C]"
                       >
-                        <MessageSquare className="w-4 h-4 text-[#FF6B00] shrink-0" />
-                        <span>WhatsApp Automation</span>
+                        WhatsApp Automation
                       </Link>
                       <Link
                         to="/get-your-website"
@@ -220,10 +219,9 @@ export const Navbar: React.FC = () => {
                     <>
                       <Link
                         to="/whatsapp-automation"
-                        className="ml-4 px-4 py-2 text-sm font-semibold rounded-xl text-slate-600 hover:text-[#EA580C] hover:bg-slate-50 flex items-center gap-2"
+                        className="ml-4 px-4 py-2 text-sm font-semibold rounded-xl text-slate-600 hover:text-[#EA580C] hover:bg-slate-50 block"
                       >
-                        <MessageSquare className="w-4 h-4 text-[#FF6B00]" />
-                        <span>WhatsApp Automation</span>
+                        WhatsApp Automation
                       </Link>
                       <Link
                         to="/get-your-website"
