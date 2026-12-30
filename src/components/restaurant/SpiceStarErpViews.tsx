@@ -379,6 +379,7 @@ export const PrinterInvoiceStudio: React.FC<{
           <div className="border-t border-dashed pt-1 flex justify-between"><span>GST ({draft.gst_rate}%)</span><span>₹{sampleOrder.gst_amount}</span></div>
           <div className="flex justify-between font-extrabold text-xs"><span>TOTAL</span><span>₹{sampleOrder.total}</span></div>
           <div className="border-t border-dashed pt-2 text-center text-[10px]">{draft.invoice_footer}</div>
+          <div className="text-center text-[9px] text-slate-500 pt-0.5">Powered by: Aadvik Solutions</div>
         </div>
       </div>
     </div>

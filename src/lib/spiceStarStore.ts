@@ -327,7 +327,7 @@ export function openDirectPrintWindow(
        <div style="margin-top:4px;font-size:0.88em"><strong>Payment:</strong> ${order.payment_status === 'paid' ? `PAID (${order.payment_mode || 'Cash/UPI'})` : 'UNPAID'}</div>
        <div class="hr"></div>
        <div class="center" style="font-size:0.88em">${settings.invoice_footer}</div>
-       <div class="center" style="font-size:0.78em;margin-top:4px;opacity:0.7">Powered by Aadvik Solutions</div>`
+       <div class="center" style="font-size:0.72em;margin-top:4px;opacity:0.7">Powered by: Aadvik Solutions</div>`
     : `<div class="hr"></div><div class="center" style="font-weight:700">--- END OF KOT ---</div>`}
   <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 350); };</script>
 </body></html>`;
