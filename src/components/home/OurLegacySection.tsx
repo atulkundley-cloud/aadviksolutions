@@ -115,16 +115,16 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
                   }
             }
             aria-expanded={isActive}
-            className={`group w-full rounded-2xl px-4 py-5 border text-center transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B00] focus-visible:ring-offset-2 ${
+            className={`group w-full rounded-2xl px-4 py-5 border text-center backdrop-blur-md transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A] ${
               isActive
-                ? 'bg-white border-[#FF6B00]/65 shadow-[0_22px_48px_-16px_rgba(234,88,12,0.24)]'
-                : 'bg-white/80 border-slate-200/90 hover:border-orange-300/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)]'
+                ? 'bg-white/[0.12] border-[#FF6B00]/80 shadow-[0_22px_48px_-14px_rgba(255,107,0,0.35)]'
+                : 'bg-white/[0.05] border-white/15 hover:bg-white/[0.09] hover:border-orange-400/50 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]'
             }`}
           >
             <div className="flex items-center justify-between mb-4">
               <span
                 className="font-display text-xs font-extrabold tracking-[0.2em] transition-colors"
-                style={{ color: isActive ? '#EA580C' : '#94A3B8' }}
+                style={{ color: isActive ? '#FF6B00' : '#94A3B8' }}
               >
                 {item.number}
               </span>
@@ -139,14 +139,14 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
                 transition={{ type: 'spring', stiffness: 280, damping: 18 }}
                 className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors ${
                   isActive
-                    ? 'bg-orange-50 border-orange-200 text-[#EA580C]'
-                    : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                    ? 'bg-[#FF6B00]/20 border-[#FF6B00]/60 text-[#FF8A3D]'
+                    : 'bg-white/[0.06] border-white/15 text-slate-300'
                 }`}
               >
                 <Icon className="w-4 h-4" />
               </motion.div>
             </div>
-            <h3 className="font-display text-[15px] font-bold text-slate-900 tracking-tight leading-snug">
+            <h3 className="font-display text-[15px] font-bold text-white tracking-tight leading-snug">
               {item.title}
             </h3>
           </motion.button>
@@ -207,15 +207,15 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
           }
           className={`relative w-5 h-5 rounded-full flex items-center justify-center border-2 transition-colors duration-250 ${
             isActive
-              ? 'bg-[#FF6B00] border-white shadow-[0_0_18px_rgba(255,107,0,0.45)]'
+              ? 'bg-[#FF6B00] border-white shadow-[0_0_22px_rgba(255,107,0,0.75)]'
               : isPast
-                ? 'bg-[#EA580C] border-white shadow-sm'
-                : 'bg-white border-slate-300'
+                ? 'bg-[#EA580C] border-orange-200 shadow-[0_0_12px_rgba(255,107,0,0.4)]'
+                : 'bg-[#0F172A] border-slate-500'
           }`}
         >
           <span
             className={`w-1.5 h-1.5 rounded-full transition-colors ${
-              isActive || isPast ? 'bg-white' : 'bg-slate-300'
+              isActive || isPast ? 'bg-white' : 'bg-slate-500'
             }`}
           />
         </motion.div>
@@ -254,16 +254,16 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
                   }
             }
             aria-expanded={isActive}
-            className={`group w-full rounded-2xl px-4 py-5 border text-center transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B00] focus-visible:ring-offset-2 ${
+            className={`group w-full rounded-2xl px-4 py-5 border text-center backdrop-blur-md transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A] ${
               isActive
-                ? 'bg-white border-[#FF6B00]/65 shadow-[0_22px_48px_-16px_rgba(234,88,12,0.24)]'
-                : 'bg-white/80 border-slate-200/90 hover:border-orange-300/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)]'
+                ? 'bg-white/[0.12] border-[#FF6B00]/80 shadow-[0_22px_48px_-14px_rgba(255,107,0,0.35)]'
+                : 'bg-white/[0.05] border-white/15 hover:bg-white/[0.09] hover:border-orange-400/50 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]'
             }`}
           >
             <div className="flex items-center justify-between mb-4">
               <span
                 className="font-display text-xs font-extrabold tracking-[0.2em] transition-colors"
-                style={{ color: isActive ? '#EA580C' : '#94A3B8' }}
+                style={{ color: isActive ? '#FF6B00' : '#94A3B8' }}
               >
                 {item.number}
               </span>
@@ -278,14 +278,14 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
                 transition={{ type: 'spring', stiffness: 280, damping: 18 }}
                 className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors ${
                   isActive
-                    ? 'bg-orange-50 border-orange-200 text-[#EA580C]'
-                    : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                    ? 'bg-[#FF6B00]/20 border-[#FF6B00]/60 text-[#FF8A3D]'
+                    : 'bg-white/[0.06] border-white/15 text-slate-300'
                 }`}
               >
                 <Icon className="w-4 h-4" />
               </motion.div>
             </div>
-            <h3 className="font-display text-[15px] font-bold text-slate-900 tracking-tight leading-snug">
+            <h3 className="font-display text-[15px] font-bold text-white tracking-tight leading-snug">
               {item.title}
             </h3>
           </motion.button>
@@ -322,11 +322,11 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
               }`}
             />
 
-            <div className="relative rounded-2xl bg-white border border-slate-200/90 p-5 shadow-[0_24px_60px_-16px_rgba(15,23,42,0.22)]">
+            <div className="relative rounded-2xl bg-[#0F172A]/95 backdrop-blur-xl border border-[#FF6B00]/35 p-5 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)]">
               {/* Pointer Arrow */}
               <div
                 aria-hidden="true"
-                className={`absolute w-3.5 h-3.5 bg-white rotate-45 border-slate-200/90 ${pointerAlign} ${
+                className={`absolute w-3.5 h-3.5 bg-[#0F172A] rotate-45 border-[#FF6B00]/35 ${pointerAlign} ${
                   isTop
                     ? '-top-[7px] border-l border-t'
                     : '-bottom-[7px] border-r border-b'
@@ -336,21 +336,21 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
               <div className="relative z-10">
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-orange-50 border border-orange-200/80 text-[#EA580C]">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#FF6B00]/20 border border-[#FF6B00]/50 text-[#FF8A3D]">
                       <Icon className="w-3.5 h-3.5" />
                     </span>
-                    <span className="font-display text-xs font-extrabold tracking-[0.2em] text-[#EA580C]">
+                    <span className="font-display text-xs font-extrabold tracking-[0.2em] text-[#FF8A3D]">
                       {item.number}
                     </span>
                   </div>
                   <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
                 </div>
 
-                <h4 className="font-display text-base font-bold text-slate-900 mb-1.5">
+                <h4 className="font-display text-base font-bold text-white mb-1.5">
                   {item.title}
                 </h4>
 
-                <p className="text-[13px] text-slate-600 leading-relaxed">
+                <p className="text-[13px] text-slate-300 leading-relaxed">
                   {item.description}
                 </p>
               </div>
@@ -371,8 +371,17 @@ export const OurLegacySection: React.FC = () => {
   const introPlayedRef = useRef(false);
 
   const sectionRef = useRef<HTMLElement>(null);
+  const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
   const isInView = useInView(sectionRef, { once: true, amount: 0.28 });
   const prefersReducedMotion = useReducedMotion();
+
+  const handleSectionMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setSpot({ x, y, active: true });
+  };
 
   const milestones: LegacyMilestone[] = useMemo(
     () => [
@@ -500,23 +509,54 @@ export const OurLegacySection: React.FC = () => {
     <section
       id="our-legacy"
       ref={sectionRef}
-      className="relative py-24 sm:py-32 bg-[#FAF7F2] border-t border-slate-200/80 overflow-x-clip"
+      onMouseMove={handleSectionMouseMove}
+      onMouseLeave={() => setSpot((s) => ({ ...s, active: false }))}
+      className="relative py-24 sm:py-32 border-t border-white/10 overflow-x-clip"
+      style={{
+        background:
+          'linear-gradient(145deg, #090D1A 0%, #0F172A 52%, #111827 100%)',
+      }}
     >
-      {/* Subtle Decorative Concentric Rings */}
+      {/* Interactive Cursor-Tracking Radial Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+        style={{
+          opacity: spot.active ? 1 : 0.65,
+          background: `radial-gradient(520px circle at ${spot.x}% ${spot.y}%, rgba(255,107,0,0.18), rgba(22,139,255,0.08) 38%, transparent 72%)`,
+        }}
+      />
+
+      {/* Subtle Architectural Dot Grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.18]"
+        style={{
+          backgroundImage:
+            'radial-gradient(rgba(148,163,184,0.45) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+        }}
+      />
+
+      {/* Subtle Slowly Rotating Concentric Rings */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden flex items-center justify-center"
       >
-        <div className="relative w-[780px] h-[780px] opacity-35">
-          <div className="absolute inset-0 rounded-full border border-dashed border-orange-300/60" />
-          <div className="absolute inset-16 rounded-full border border-slate-300/50" />
-          <div className="absolute inset-36 rounded-full border border-orange-200/50" />
-        </div>
+        <motion.div
+          animate={prefersReducedMotion ? undefined : { rotate: 360 }}
+          transition={{ duration: 90, repeat: Infinity, ease: 'linear' }}
+          className="relative w-[820px] h-[820px] opacity-30"
+        >
+          <div className="absolute inset-0 rounded-full border border-dashed border-[#FF6B00]/45" />
+          <div className="absolute inset-16 rounded-full border border-slate-400/30" />
+          <div className="absolute inset-36 rounded-full border border-dashed border-sky-400/35" />
+        </motion.div>
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[260px] rounded-full blur-3xl opacity-25"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[280px] rounded-full blur-3xl opacity-30"
           style={{
             background:
-              'radial-gradient(circle, rgba(255,107,0,0.28) 0%, rgba(250,247,242,0) 70%)',
+              'radial-gradient(circle, rgba(255,107,0,0.32) 0%, rgba(15,23,42,0) 70%)',
           }}
         />
       </div>
@@ -528,7 +568,7 @@ export const OurLegacySection: React.FC = () => {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={isInView ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.45 }}
-            className="inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.26em] text-[#EA580C] font-bold mb-4"
+            className="inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.26em] text-[#FF8A3D] font-bold mb-4"
           >
             <span className="w-6 h-px bg-[#FF6B00]" />
             <span>Our Story</span>
@@ -539,7 +579,7 @@ export const OurLegacySection: React.FC = () => {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
             animate={isInView ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.6, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-            className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.05]"
+            className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.05]"
           >
             Our <span className="text-[#FF6B00]">Legacy</span>
           </motion.h2>
@@ -548,7 +588,7 @@ export const OurLegacySection: React.FC = () => {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={isInView ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.55, delay: 0.14 }}
-            className="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed"
+            className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed"
           >
             Hover over each milestone to explore the journey shaping{' '}
             {settings.company_name || 'Aadvik Solutions'}.
@@ -566,7 +606,7 @@ export const OurLegacySection: React.FC = () => {
             }
             animate={isInView ? { scaleX: 1 } : undefined}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-slate-200/95 rounded-full"
+            className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-white/15 rounded-full"
           />
 
           {/* Active Animated Highlight Progression Segment */}
@@ -652,10 +692,10 @@ export const OurLegacySection: React.FC = () => {
                       setMobileOpenIndex((prev) => (prev === idx ? null : idx))
                     }
                     aria-expanded={isOpen}
-                    className={`w-full text-left rounded-2xl border p-5 transition-all duration-300 ${
+                    className={`w-full text-left rounded-2xl border p-5 backdrop-blur-md transition-all duration-300 ${
                       isOpen
-                        ? 'bg-white border-[#FF6B00]/55 shadow-[0_16px_38px_-16px_rgba(234,88,12,0.24)]'
-                        : 'bg-white/85 border-slate-200/90 shadow-sm'
+                        ? 'bg-white/[0.11] border-[#FF6B00]/70 shadow-[0_16px_38px_-14px_rgba(255,107,0,0.3)]'
+                        : 'bg-white/[0.05] border-white/15'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -663,8 +703,8 @@ export const OurLegacySection: React.FC = () => {
                         <span
                           className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors shrink-0 ${
                             isOpen
-                              ? 'bg-orange-50 border-orange-200 text-[#EA580C]'
-                              : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                              ? 'bg-[#FF6B00]/20 border-[#FF6B00]/60 text-[#FF8A3D]'
+                              : 'bg-white/[0.06] border-white/15 text-slate-300'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -672,12 +712,12 @@ export const OurLegacySection: React.FC = () => {
                         <div>
                           <span
                             className={`block font-display text-[11px] font-extrabold tracking-[0.2em] ${
-                              isOpen ? 'text-[#EA580C]' : 'text-slate-400'
+                              isOpen ? 'text-[#FF8A3D]' : 'text-slate-400'
                             }`}
                           >
                             {item.number}
                           </span>
-                          <h3 className="font-display text-base sm:text-lg font-bold text-slate-900">
+                          <h3 className="font-display text-base sm:text-lg font-bold text-white">
                             {item.title}
                           </h3>
                         </div>
@@ -687,8 +727,8 @@ export const OurLegacySection: React.FC = () => {
                         aria-hidden="true"
                         className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold transition-transform duration-300 ${
                           isOpen
-                            ? 'border-[#FF6B00] text-[#FF6B00] rotate-45'
-                            : 'border-slate-300 text-slate-400'
+                            ? 'border-[#FF6B00] text-[#FF8A3D] rotate-45'
+                            : 'border-white/25 text-slate-300'
                         }`}
                       >
                         +
@@ -715,7 +755,7 @@ export const OurLegacySection: React.FC = () => {
                           }}
                           className="overflow-hidden"
                         >
-                          <p className="pt-3.5 mt-3.5 border-t border-slate-100 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                          <p className="pt-3.5 mt-3.5 border-t border-white/15 text-xs sm:text-sm text-slate-300 leading-relaxed">
                             {item.description}
                           </p>
                         </motion.div>
