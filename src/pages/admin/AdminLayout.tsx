@@ -18,6 +18,7 @@ import {
   Globe,
   TrendingUp,
   Search,
+  Handshake,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
@@ -49,6 +50,7 @@ export const AdminLayout: React.FC = () => {
     { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
     { label: 'Services', path: '/admin/services', icon: Layers },
     { label: 'Portfolio Projects', path: '/admin/projects', icon: Briefcase },
+    { label: 'Our Associates', path: '/admin/associates', icon: Handshake },
     { label: 'Testimonials', path: '/admin/testimonials', icon: Star },
     { label: 'Google Reviews & AI', path: '/admin/google-reviews', icon: Star },
     { label: 'Site Settings & SEO', path: '/admin/settings', icon: Settings },

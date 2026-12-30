@@ -1,4 +1,4 @@
-import { SiteSettings, Service, Project, Testimonial } from '../types/database';
+import { SiteSettings, Service, Project, Testimonial, Associate } from '../types/database';
 
 export const INITIAL_SETTINGS: SiteSettings = {
   id: 'global',
@@ -435,6 +435,31 @@ export const INITIAL_TESTIMONIALS: Testimonial[] = [
     project_name: 'Silver Springs Luxury Portal',
     is_verified: true,
     sort_order: 3,
+    published: true,
+  },
+];
+
+export const INITIAL_ASSOCIATES: Associate[] = [
+  {
+    id: 'assoc-1',
+    name: 'Lakshya Studios',
+    category: 'Creative & Production Partner',
+    description:
+      'Collaborative creative and visual production associate supporting high-impact brand shoots, video content, and campaign storytelling.',
+    logo_url: '/partners/lakshya-studios.jpg',
+    website_url: '',
+    sort_order: 1,
+    published: true,
+  },
+  {
+    id: 'assoc-2',
+    name: 'Lionoar Digital',
+    category: 'Digital Technology Partner',
+    description:
+      'Strategic digital execution and technology associate delivering scalable web experiences and performance growth initiatives.',
+    logo_url: '/partners/lionoardigital.jpg',
+    website_url: '',
+    sort_order: 2,
     published: true,
   },
 ];

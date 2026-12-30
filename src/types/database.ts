@@ -105,3 +105,16 @@ export interface PageContent {
   published: boolean;
   updated_at?: string;
 }
+
+export interface Associate {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  logo_url: string;
+  website_url?: string;
+  sort_order: number;
+  published: boolean;
+  created_at?: string;
+  updated_at?: string;
+}

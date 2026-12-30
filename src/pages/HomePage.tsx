@@ -5,6 +5,7 @@ import { PortfolioPreview } from '../components/home/PortfolioPreview';
 import { OurLegacySection } from '../components/home/OurLegacySection';
 import { MethodologySection } from '../components/home/MethodologySection';
 import { TestimonialsSection } from '../components/home/TestimonialsSection';
+import { OurAssociatesSection } from '../components/home/OurAssociatesSection';
 import { ContactCTA } from '../components/home/ContactCTA';
 import { useSite } from '../context/SiteContext';
 
@@ -23,6 +24,7 @@ export const HomePage: React.FC = () => {
       <OurLegacySection />
       <MethodologySection />
       <TestimonialsSection />
+      <OurAssociatesSection />
       <ContactCTA />
     </div>
   );

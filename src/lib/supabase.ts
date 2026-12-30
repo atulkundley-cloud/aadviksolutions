@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { SiteSettings, Service, Project, Testimonial, ContactEnquiry } from '../types/database';
-import { INITIAL_SETTINGS, INITIAL_SERVICES, INITIAL_PROJECTS, INITIAL_TESTIMONIALS } from './initialData';
+import { SiteSettings, Service, Project, Testimonial, ContactEnquiry, Associate } from '../types/database';
+import { INITIAL_SETTINGS, INITIAL_SERVICES, INITIAL_PROJECTS, INITIAL_TESTIMONIALS, INITIAL_ASSOCIATES } from './initialData';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -23,6 +23,7 @@ const STORAGE_KEYS = {
   SERVICES: 'aadvik_services_store',
   PROJECTS: 'aadvik_projects_store',
   TESTIMONIALS: 'aadvik_testimonials_store',
+  ASSOCIATES: 'aadvik_associates_store',
   ENQUIRIES: 'aadvik_enquiries_store',
 };
 
@@ -382,6 +383,76 @@ export async function deleteEnquiryRecord(id: string): Promise<{ success: boolea
 
   const list = getLocal<ContactEnquiry[]>(STORAGE_KEYS.ENQUIRIES, []);
   setLocal(STORAGE_KEYS.ENQUIRIES, list.filter(e => e.id !== id));
+  return { success: true };
+}
+
+// Associates / Partners
+export async function getAssociates(onlyPublished: boolean = true): Promise<Associate[]> {
+  if (supabase) {
+    try {
+      let query = supabase.from('associates').select('*').order('sort_order', { ascending: true });
+      if (onlyPublished) query = query.eq('published', true);
+      const { data, error } = await query;
+      if (!error && data && data.length > 0) return data as Associate[];
+    } catch (e) {
+      console.warn('Supabase fetch associates failed, using local/seed fallback:', e);
+    }
+  }
+  const localList = getLocal<Associate[]>(STORAGE_KEYS.ASSOCIATES, INITIAL_ASSOCIATES);
+  return onlyPublished ? localList.filter((a) => a.published) : localList;
+}
+
+export async function upsertAssociate(associate: Associate): Promise<{ success: boolean; data?: Associate; error?: string }> {
+  const list = getLocal<Associate[]>(STORAGE_KEYS.ASSOCIATES, INITIAL_ASSOCIATES);
+  const saveLocal = (saved: Associate) => {
+    const idx = list.findIndex((a) => a.id === saved.id || a.id === associate.id);
+    const updated =
+      idx >= 0 ? list.map((item, i) => (i === idx ? saved : item)) : [...list, saved];
+    setLocal(STORAGE_KEYS.ASSOCIATES, updated);
+  };
+
+  if (supabase) {
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(associate.id || '');
+      const { id, ...rest } = associate;
+      const payload: Record<string, any> = {
+        ...rest,
+        updated_at: new Date().toISOString(),
+      };
+      if (isUuid) payload.id = id;
+      const { data, error } = await supabase
+        .from('associates')
+        .upsert(payload)
+        .select()
+        .single();
+      if (error) throw error;
+      saveLocal(data as Associate);
+      return { success: true, data: data as Associate };
+    } catch (e: any) {
+      // Save locally if table is not created yet in Supabase
+      console.warn('Supabase upsert associates fallback to localStorage:', e?.message);
+      saveLocal(associate);
+      return { success: true, data: associate };
+    }
+  }
+
+  saveLocal(associate);
+  return { success: true, data: associate };
+}
+
+export async function deleteAssociateRecord(id: string): Promise<{ success: boolean; error?: string }> {
+  if (supabase) {
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || '');
+      if (isUuid) {
+        await supabase.from('associates').delete().eq('id', id);
+      }
+    } catch (e: any) {
+      console.warn('Supabase delete associate fallback to localStorage:', e?.message);
+    }
+  }
+  const list = getLocal<Associate[]>(STORAGE_KEYS.ASSOCIATES, INITIAL_ASSOCIATES);
+  setLocal(STORAGE_KEYS.ASSOCIATES, list.filter((a) => a.id !== id));
   return { success: true };
 }
 

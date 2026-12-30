@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { SiteSettings, Service, Project, Testimonial } from '../types/database';
-import { getSiteSettings, getServices, getProjects, getTestimonials } from '../lib/supabase';
-import { INITIAL_SETTINGS, INITIAL_SERVICES, INITIAL_PROJECTS, INITIAL_TESTIMONIALS } from '../lib/initialData';
+import { SiteSettings, Service, Project, Testimonial, Associate } from '../types/database';
+import { getSiteSettings, getServices, getProjects, getTestimonials, getAssociates } from '../lib/supabase';
+import { INITIAL_SETTINGS, INITIAL_SERVICES, INITIAL_PROJECTS, INITIAL_TESTIMONIALS, INITIAL_ASSOCIATES } from '../lib/initialData';
 
 interface SiteContextType {
   settings: SiteSettings;
   services: Service[];
   projects: Project[];
   testimonials: Testimonial[];
+  associates: Associate[];
   loading: boolean;
   refreshData: () => Promise<void>;
   updateLocalSettings: (settings: SiteSettings) => void;
@@ -20,10 +21,11 @@ interface CachedSitePayload {
   services?: Service[];
   projects?: Project[];
   testimonials?: Testimonial[];
+  associates?: Associate[];
 }
 
 const SITE_CACHE_KEY = 'aadvik_site_cache';
-const SITE_CACHE_VERSION = 2;
+const SITE_CACHE_VERSION = 3;
 
 function readCachedSiteData(): CachedSitePayload | null {
   try {
@@ -53,7 +55,6 @@ function writeCachedSiteData(payload: Omit<CachedSitePayload, 'v' | 'ts'>) {
 const SiteContext = createContext<SiteContextType | undefined>(undefined);
 
 export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Hydrate immediately from cached Supabase data on repeat visits (zero image/content flash)
   const initialCache = readCachedSiteData();
   const [settings, setSettings] = useState<SiteSettings>(initialCache?.settings || INITIAL_SETTINGS);
   const [services, setServices] = useState<Service[]>(
@@ -67,15 +68,27 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? initialCache.testimonials
       : INITIAL_TESTIMONIALS
   );
+  const [associates, setAssociates] = useState<Associate[]>(
+    initialCache?.associates && initialCache.associates.length > 0
+      ? initialCache.associates
+      : INITIAL_ASSOCIATES
+  );
   const [loading, setLoading] = useState<boolean>(!initialCache);
 
   const loadAll = useCallback(async () => {
     try {
-      const [fetchedSettings, fetchedServices, fetchedProjects, fetchedTestimonials] = await Promise.all([
+      const [
+        fetchedSettings,
+        fetchedServices,
+        fetchedProjects,
+        fetchedTestimonials,
+        fetchedAssociates,
+      ] = await Promise.all([
         getSiteSettings(),
         getServices(true),
         getProjects(true),
         getTestimonials(true),
+        getAssociates(true),
       ]);
 
       const nextSettings = fetchedSettings || undefined;
@@ -83,17 +96,21 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const nextProjects = fetchedProjects && fetchedProjects.length > 0 ? fetchedProjects : undefined;
       const nextTestimonials =
         fetchedTestimonials && fetchedTestimonials.length > 0 ? fetchedTestimonials : undefined;
+      const nextAssociates =
+        fetchedAssociates && fetchedAssociates.length > 0 ? fetchedAssociates : undefined;
 
       if (nextSettings) setSettings(nextSettings);
       if (nextServices) setServices(nextServices);
       if (nextProjects) setProjects(nextProjects);
       if (nextTestimonials) setTestimonials(nextTestimonials);
+      if (nextAssociates) setAssociates(nextAssociates);
 
       writeCachedSiteData({
         settings: nextSettings,
         services: nextServices,
         projects: nextProjects,
         testimonials: nextTestimonials,
+        associates: nextAssociates,
       });
     } catch (err) {
       console.warn('Error loading dynamic site data:', err);
@@ -114,6 +131,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       services: existing?.services,
       projects: existing?.projects,
       testimonials: existing?.testimonials,
+      associates: existing?.associates,
     });
   };
 
@@ -124,6 +142,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         services,
         projects,
         testimonials,
+        associates,
         loading,
         refreshData: loadAll,
         updateLocalSettings,

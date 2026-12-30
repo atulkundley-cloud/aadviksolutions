@@ -32,6 +32,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then((m) => ({ default: m.AdminSettings })));
 const AdminServices = lazy(() => import('./pages/admin/AdminServices').then((m) => ({ default: m.AdminServices })));
 const AdminProjects = lazy(() => import('./pages/admin/AdminProjects').then((m) => ({ default: m.AdminProjects })));
+const AdminAssociates = lazy(() => import('./pages/admin/AdminAssociates').then((m) => ({ default: m.AdminAssociates })));
 const AdminTestimonials = lazy(() => import('./pages/admin/AdminTestimonials').then((m) => ({ default: m.AdminTestimonials })));
 const AdminEnquiries = lazy(() => import('./pages/admin/AdminEnquiries').then((m) => ({ default: m.AdminEnquiries })));
 const AdminOwnWhatsAppPage = lazy(() => import('./pages/admin/AdminOwnWhatsAppPage').then((m) => ({ default: m.AdminOwnWhatsAppPage })));
@@ -182,6 +183,7 @@ export const App: React.FC = () => {
                   <Route path="seo" element={<AdminSeoPage />} />
                   <Route path="services" element={<AdminServices />} />
                   <Route path="projects" element={<AdminProjects />} />
+                  <Route path="associates" element={<AdminAssociates />} />
                   <Route path="testimonials" element={<AdminTestimonials />} />
                   <Route path="google-reviews" element={<AdminGoogleReviewsPage />} />
                   <Route path="enquiries" element={<AdminEnquiries />} />
