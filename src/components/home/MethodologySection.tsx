@@ -1,14 +1,33 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
 export const MethodologySection: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const isInView = useInView(sectionRef, { once: true, amount: 0.2 });
   const prefersReducedMotion = useReducedMotion();
-  const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
   const [hoveredStep, setHoveredStep] = useState<number | null>(null);
+  const pointer = useRef({
+    x: -999,
+    y: -999,
+    active: false,
+    sparks: [] as Spark[],
+    lastX: -999,
+    lastY: -999,
+  });
 
   const steps = [
     {
@@ -49,14 +68,165 @@ export const MethodologySection: React.FC = () => {
     },
   ];
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+  // Interactive Canvas: Warm Magnetic Constellation + Luminous Spark Trail
+  useEffect(() => {
     if (prefersReducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    setSpot({
-      x: ((e.clientX - rect.left) / rect.width) * 100,
-      y: ((e.clientY - rect.top) / rect.height) * 100,
-      active: true,
-    });
+    const isTouch = window.matchMedia('(hover: none) or (pointer: coarse)').matches;
+    if (isTouch) return;
+
+    const canvas = canvasRef.current;
+    const section = sectionRef.current;
+    if (!canvas || !section) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const colors = ['255,107,0', '251,191,36', '253,186,116', '245,158,11'];
+
+    const resize = () => {
+      const rect = section.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    let rafId = 0;
+    const spacing = 54;
+
+    const tick = () => {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const p = pointer.current;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Soft warm glow halo directly under pointer
+      if (p.active) {
+        const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 240);
+        halo.addColorStop(0, 'rgba(255,107,0,0.20)');
+        halo.addColorStop(0.45, 'rgba(245,158,11,0.09)');
+        halo.addColorStop(1, 'rgba(255,107,0,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Luminous magnetic dot-grid + delicate connector lines near cursor
+      const maxDist = 175;
+      for (let gx = spacing / 2; gx < w; gx += spacing) {
+        for (let gy = spacing / 2; gy < h; gy += spacing) {
+          let drawX = gx;
+          let drawY = gy;
+          let dotAlpha = 0.16;
+          let dotRadius = 1.25;
+
+          if (p.active) {
+            const dx = p.x - gx;
+            const dy = p.y - gy;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < maxDist && dist > 0.001) {
+              const strength = 1 - dist / maxDist;
+              // Gentle magnetic pull toward pointer
+              drawX += (dx / dist) * strength * 10;
+              drawY += (dy / dist) * strength * 10;
+              dotAlpha = 0.18 + strength * 0.72;
+              dotRadius = 1.3 + strength * 2.1;
+
+              // Subtle golden connecting line to cursor
+              ctx.strokeStyle = `rgba(253,186,116,${(strength * 0.28).toFixed(3)})`;
+              ctx.lineWidth = strength * 1.1;
+              ctx.beginPath();
+              ctx.moveTo(drawX, drawY);
+              ctx.lineTo(p.x, p.y);
+              ctx.stroke();
+            }
+          }
+
+          ctx.fillStyle =
+            dotAlpha > 0.35
+              ? `rgba(255,165,70,${dotAlpha.toFixed(3)})`
+              : `rgba(253,186,116,${dotAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(drawX, drawY, dotRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Floating spark particles emitted along mouse movement
+      for (let i = p.sparks.length - 1; i >= 0; i--) {
+        const s = p.sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vx *= 0.96;
+        s.vy *= 0.96;
+        s.life -= 1;
+
+        if (s.life <= 0) {
+          p.sparks.splice(i, 1);
+          continue;
+        }
+
+        const alpha = (s.life / s.maxLife) * 0.85;
+        ctx.fillStyle = `rgba(${s.color},${alpha.toFixed(3)})`;
+        ctx.shadowColor = `rgba(${s.color},0.7)`;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * (0.4 + 0.6 * (s.life / s.maxLife)), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [prefersReducedMotion]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion || !sectionRef.current) return;
+    const rect = sectionRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const p = pointer.current;
+
+    const speed = p.active ? Math.hypot(x - p.lastX, y - p.lastY) : 0;
+    p.x = x;
+    p.y = y;
+    p.lastX = x;
+    p.lastY = y;
+    p.active = true;
+
+    if (speed > 2) {
+      const colors = ['255,107,0', '251,191,36', '253,186,116', '245,158,11'];
+      const count = Math.min(3, Math.floor(speed / 10) + 1);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const mag = 0.4 + Math.random() * 1.4;
+        const maxLife = 26 + Math.floor(Math.random() * 24);
+        p.sparks.push({
+          x: x + (Math.random() - 0.5) * 10,
+          y: y + (Math.random() - 0.5) * 10,
+          vx: Math.cos(angle) * mag,
+          vy: Math.sin(angle) * mag - 0.4,
+          size: 1.5 + Math.random() * 2.5,
+          life: maxLife,
+          maxLife,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        });
+      }
+      if (p.sparks.length > 85) {
+        p.sparks.splice(0, p.sparks.length - 85);
+      }
+    }
   };
 
   return (
@@ -65,7 +235,7 @@ export const MethodologySection: React.FC = () => {
       ref={sectionRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => {
-        setSpot((s) => ({ ...s, active: false }));
+        pointer.current.active = false;
         setHoveredStep(null);
       }}
       className="py-20 sm:py-24 relative border-t border-amber-200/15 overflow-hidden"
@@ -74,25 +244,11 @@ export const MethodologySection: React.FC = () => {
           'linear-gradient(155deg, #1A100A 0%, #26160D 52%, #150E0A 100%)',
       }}
     >
-      {/* Interactive Mouse-Tracking Spotlight */}
-      <div
+      {/* Interactive Magnetic Constellation & Spark Trail Canvas */}
+      <canvas
+        ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
-        style={{
-          opacity: spot.active ? 1 : 0.75,
-          background: `radial-gradient(560px circle at ${spot.x}% ${spot.y}%, rgba(255,107,0,0.22), rgba(245,158,11,0.10) 42%, transparent 72%)`,
-        }}
-      />
-
-      {/* Subtle Architectural Grid Lines */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.12]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(253,186,116,0.32) 1px, transparent 1px), linear-gradient(90deg, rgba(253,186,116,0.32) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-        }}
+        className="pointer-events-none absolute inset-0 z-0"
       />
 
       {/* Floating Ambient Gradient Orbs */}
@@ -104,7 +260,7 @@ export const MethodologySection: React.FC = () => {
             : { x: [0, 36, 0], y: [0, -24, 0], scale: [1, 1.08, 1] }
         }
         transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[110px] opacity-30"
+        className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[110px] opacity-25"
         style={{ background: '#FF6B00' }}
       />
       <motion.div
@@ -115,7 +271,7 @@ export const MethodologySection: React.FC = () => {
             : { x: [0, -32, 0], y: [0, 26, 0], scale: [1, 1.1, 1] }
         }
         transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full blur-[120px] opacity-25"
+        className="pointer-events-none absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full blur-[120px] opacity-20"
         style={{ background: '#D97706' }}
       />
 
