@@ -42,8 +42,8 @@ export const Navbar: React.FC = () => {
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
         isHome
           ? isScrolled
-            ? 'bg-white/80 backdrop-blur-xl border-b border-slate-200/70 shadow-sm shadow-slate-900/5'
-            : 'bg-white/60 backdrop-blur-xl border-b border-white/40'
+            ? 'bg-white/60 backdrop-blur-xl border-b border-white/40 shadow-sm shadow-slate-900/5'
+            : 'bg-white border-b border-slate-200/80'
           : isScrolled
           ? 'bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm shadow-slate-900/5'
           : 'bg-white/90 backdrop-blur-md border-b border-slate-200/60'
@@ -77,7 +77,7 @@ export const Navbar: React.FC = () => {
         <nav
           aria-label="Primary navigation"
           className={`hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full border shrink-0 transition-colors duration-300 ${
-            isHome && !isScrolled
+            isHome && isScrolled
               ? 'bg-white/50 border-white/60 backdrop-blur-md'
               : 'bg-slate-100/90 border-slate-200/80'
           }`}
