@@ -56,13 +56,13 @@ export const OurAssociatesSection: React.FC = () => {
             >
               <div>
                 {/* Logo Box */}
-                <div className="w-full h-24 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-center p-4 mb-6 overflow-hidden">
+                <div className="w-full h-40 sm:h-44 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-center p-3 mb-6 overflow-hidden">
                   {associate.logo_url ? (
                     <img
                       src={associate.logo_url}
                       alt={associate.name}
                       loading="lazy"
-                      className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                      className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <span className="font-display text-lg font-extrabold text-slate-400">
