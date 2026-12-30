@@ -78,7 +78,7 @@ const DesktopMilestoneNode: React.FC<MilestoneNodeProps> = ({
 
   return (
     <div
-      className="relative flex flex-col items-center h-[390px]"
+      className="relative flex flex-col items-center h-[290px]"
       onMouseEnter={() => onEnter(index)}
       onMouseLeave={onLeave}
     >
@@ -511,7 +511,7 @@ export const OurLegacySection: React.FC = () => {
       ref={sectionRef}
       onMouseMove={handleSectionMouseMove}
       onMouseLeave={() => setSpot((s) => ({ ...s, active: false }))}
-      className="relative py-24 sm:py-32 border-t border-white/10 overflow-x-clip"
+      className="relative py-14 sm:py-20 border-t border-white/10 overflow-x-clip"
       style={{
         background:
           'linear-gradient(145deg, #090D1A 0%, #0F172A 52%, #111827 100%)',
@@ -546,7 +546,7 @@ export const OurLegacySection: React.FC = () => {
         <motion.div
           animate={prefersReducedMotion ? undefined : { rotate: 360 }}
           transition={{ duration: 90, repeat: Infinity, ease: 'linear' }}
-          className="relative w-[820px] h-[820px] opacity-30"
+          className="relative w-[540px] h-[540px] opacity-30"
         >
           <div className="absolute inset-0 rounded-full border border-dashed border-[#FF6B00]/45" />
           <div className="absolute inset-16 rounded-full border border-slate-400/30" />
@@ -561,9 +561,9 @@ export const OurLegacySection: React.FC = () => {
         />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Minimal Editorial Heading */}
-        <div className="text-center max-w-2xl mx-auto mb-16 sm:mb-20">
+        <div className="text-center max-w-xl mx-auto mb-10 sm:mb-12">
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={isInView ? { opacity: 1, y: 0 } : undefined}
@@ -579,7 +579,7 @@ export const OurLegacySection: React.FC = () => {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
             animate={isInView ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.6, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-            className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.05]"
+            className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.05]"
           >
             Our <span className="text-[#FF6B00]">Legacy</span>
           </motion.h2>
@@ -622,7 +622,7 @@ export const OurLegacySection: React.FC = () => {
           />
 
           {/* 6 Minimal Milestone Nodes */}
-          <div className="grid grid-cols-6 gap-5 relative z-10">
+          <div className="grid grid-cols-6 gap-3.5 relative z-10">
             {milestones.map((item, idx) => (
               <DesktopMilestoneNode
                 key={item.number}
