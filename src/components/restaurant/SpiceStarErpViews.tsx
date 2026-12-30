@@ -1094,8 +1094,17 @@ export const PrinterInvoiceStudio: React.FC<{
           <div className="border-t border-dashed pt-1 flex justify-between"><span>GST ({draft.gst_rate}%)</span><span>₹{sampleOrder.gst_amount}</span></div>
           <div className="flex justify-between font-extrabold text-xs"><span>TOTAL</span><span>₹{sampleOrder.total}</span></div>
           <div className="border-t border-dashed pt-2 text-center space-y-1">
-            <img src={previewQr} alt="Bill QR" className="w-24 h-24 mx-auto border p-0.5" />
-            <div className="text-[9px] font-bold">{draft.upi_id ? `Scan to Pay ₹${sampleOrder.total}` : `Bill QR · ₹${sampleOrder.total}`}</div>
+            {draft.upi_id && draft.upi_id.trim() ? (
+              <>
+                <img src={previewQr} alt="UPI Payment QR" className="w-24 h-24 mx-auto border p-0.5" />
+                <div className="text-[9px] font-bold">Scan to Pay ₹{sampleOrder.total}</div>
+                <div className="text-[8px] text-slate-500">UPI: {draft.upi_id.trim()}</div>
+              </>
+            ) : (
+              <div className="text-[9px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-1.5">
+                Enter your UPI ID on the left to enable Scan-to-Pay QR
+              </div>
+            )}
           </div>
           <div className="border-t border-dashed pt-2 text-center text-[10px]">{draft.invoice_footer}</div>
           <div className="text-center text-[9px] text-slate-500 pt-0.5">Tech Partner: Aadvik Solutions</div>

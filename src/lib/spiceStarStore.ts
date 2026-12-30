@@ -527,10 +527,13 @@ export function openDirectPrintWindow(
        </table>
        <div style="margin-top:4px;font-size:0.88em"><strong>Payment:</strong> ${order.payment_status === 'paid' ? `PAID (${order.payment_mode || 'Cash/UPI'})` : 'UNPAID'}</div>
        <div class="hr"></div>
-       <div class="center" style="margin:6px 0">
-         <img src="${qrUrl}" alt="Bill QR" style="width:110px;height:110px;margin:0 auto;display:block;border:1px solid #ddd;padding:2px" />
-         <div style="font-size:0.78em;font-weight:700;margin-top:2px">${settings.upi_id ? `Scan to Pay ₹${Number(order.total).toFixed(2)}` : `Bill QR · ₹${Number(order.total).toFixed(2)}`}</div>
-       </div>
+       ${settings.upi_id && settings.upi_id.trim()
+         ? `<div class="center" style="margin:6px 0">
+              <img src="${qrUrl}" alt="UPI Payment QR" style="width:110px;height:110px;margin:0 auto;display:block;border:1px solid #ddd;padding:2px" />
+              <div style="font-size:0.8em;font-weight:800;margin-top:3px">Scan to Pay ₹${Number(order.total).toFixed(2)}</div>
+              <div style="font-size:0.72em;opacity:0.85">UPI: ${settings.upi_id.trim()}</div>
+            </div>`
+         : `<div class="center" style="font-size:0.74em;opacity:0.75;margin:4px 0">Set UPI ID in Printer &amp; Invoice Settings to enable Scan-to-Pay QR</div>`}
        <div class="hr"></div>
        <div class="center" style="font-size:0.88em">${settings.invoice_footer}</div>
        <div class="center" style="font-size:0.72em;margin-top:4px;opacity:0.7">Tech Partner: Aadvik Solutions</div>`
