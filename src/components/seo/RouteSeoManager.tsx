@@ -120,6 +120,171 @@ const ROUTE_META_MAP: Record<string, RouteMeta> = {
       'Instructions to request deletion of your contact or WhatsApp Business API data from Aadvik Solutions.',
     image: '/og/aadvik-default.png',
   },
+  // Individual Service Pages
+  '/services/brand-identity-strategy': {
+    title: 'Brand Identity & Logo Design Agency in Raipur | Aadvik Solutions',
+    description:
+      'Visual identity systems, logo design, brand guidelines manuals, and packaging strategy crafted in Raipur, Chhattisgarh by Aadvik Solutions.',
+    image: '/og/services.png',
+  },
+  '/services/social-media': {
+    title: 'Social Media Marketing Agency in Raipur | Aadvik Solutions',
+    description:
+      '30-day content calendars, high-retention reels, motion graphics, and community management for growing brands in Raipur and across India.',
+    image: '/og/services.png',
+  },
+  '/services/graphic-design': {
+    title: 'Graphic Design Services in Raipur | Aadvik Solutions',
+    description:
+      'Investor pitch decks, product catalogues, editorial layouts, social creatives, and high-impact marketing collateral from Aadvik Solutions.',
+    image: '/og/services.png',
+  },
+  '/services/performance-marketing': {
+    title: 'Performance Marketing & Meta/Google Ads Agency Raipur | Aadvik Solutions',
+    description:
+      'ROI-focused Meta Ads, Google Search & Display campaigns, and conversion rate optimization for brands in Raipur and India.',
+    image: '/og/services.png',
+  },
+  '/services/website-design-development': {
+    title: 'Website Developer & Web Design Company in Raipur | Aadvik Solutions',
+    description:
+      'Hire Aadvik Solutions, a trusted website developer and web design company in Raipur, Chhattisgarh. Custom React websites, e-commerce stores, dynamic CMS panels, and SEO-ready business sites built for speed and leads.',
+    image: '/og/get-your-website.png',
+  },
+  '/services/event-management': {
+    title: 'Corporate Event Management Company in Raipur | Aadvik Solutions',
+    description:
+      'Corporate summits, product launches, truss stage design, LED walls, intelligent lighting, and acoustic engineering across Chhattisgarh.',
+    image: '/og/services.png',
+  },
+  '/services/outdoor-advertising': {
+    title: 'Outdoor Advertising & Hoardings in Raipur | Aadvik Solutions',
+    description:
+      'Prime urban billboards, gantries, digital outdoor LED walls, and city transit wrap advertising across Raipur and Chhattisgarh.',
+    image: '/og/services.png',
+  },
+  '/services/printing-solutions': {
+    title: 'Commercial Printing & Custom Packaging Solutions | Aadvik Solutions',
+    description:
+      'Offset and digital printing, specialty foil & spot UV finishes, rigid boxes, and retail packaging solutions by Aadvik Solutions.',
+    image: '/og/services.png',
+  },
+  '/services/ecommerce-website-development': {
+    title: 'E-commerce Website Development in Raipur | Aadvik Solutions',
+    description:
+      'Launch a fast, mobile-first online store with payment gateways, WhatsApp order alerts, inventory management, and SEO-friendly product pages in Raipur, Chhattisgarh.',
+    image: '/og/get-your-website.png',
+  },
+  '/services/custom-software-development': {
+    title: 'Custom Software Development Company in Raipur | Aadvik Solutions',
+    description:
+      'Tailored ERP, CRM, billing, inventory, and workflow automation software engineered for growing businesses in Raipur, Chhattisgarh and across India.',
+    image: '/og/business-consulting.png',
+  },
+  '/services/web-application-development': {
+    title: 'Web Application Development in Raipur | Aadvik Solutions',
+    description:
+      'Full-stack React, TypeScript, and cloud-backed web applications, SaaS dashboards, customer portals, and booking platforms built by Aadvik Solutions.',
+    image: '/og/get-your-website.png',
+  },
+  '/services/seo-services-raipur': {
+    title: 'SEO Services & Local SEO Company in Raipur | Aadvik Solutions',
+    description:
+      'Technical SEO, Google Business Profile optimization, on-page structure, content strategy, and local search visibility for businesses in Raipur and Chhattisgarh.',
+    image: '/og/services.png',
+  },
+  '/services/digital-marketing': {
+    title: 'Digital Marketing Agency in Raipur, Chhattisgarh | Aadvik Solutions',
+    description:
+      'Full-funnel digital marketing services in Raipur combining SEO, Meta & Google Ads, social media marketing, content strategy, and WhatsApp lead follow-up.',
+    image: '/og/services.png',
+  },
+  '/services/corporate-sponsorship-solutions': {
+    title: 'Corporate & Sponsorship Solutions in Raipur | Aadvik Solutions',
+    description:
+      'End-to-end corporate sponsorship strategy, brand activation decks, partner outreach, and on-ground visibility execution for events and institutions in Chhattisgarh.',
+    image: '/og/services.png',
+  },
+  '/services/3d-printing-solutions': {
+    title: '3D Printing Solutions & Prototyping in Raipur | Aadvik Solutions',
+    description:
+      'Rapid prototyping, architectural models, custom branded giveaways, and small-batch 3D printing services for businesses and creators in Raipur, Chhattisgarh.',
+    image: '/og/services.png',
+  },
+  // Portfolio Case Studies
+  '/portfolio/malhar-cafe-branding': {
+    title: 'Malhar Café Identity — Brand Identity Case Study | Aadvik Solutions',
+    description:
+      'Explore how Aadvik Solutions crafted the visual identity, packaging, and brand experience for Malhar Café.',
+    image: '/og/portfolio.png',
+  },
+  '/portfolio/nayak-motors-digital': {
+    title: 'Nayak Motors Digital Surge — Digital Case Study | Aadvik Solutions',
+    description:
+      'Explore the digital marketing and campaign execution delivered for Nayak Motors by Aadvik Solutions.',
+    image: '/og/portfolio.png',
+  },
+  '/portfolio/silver-springs-web': {
+    title: 'Silver Springs Luxury Portal — Web Case Study | Aadvik Solutions',
+    description:
+      'Explore the digital web experience designed and engineered for Silver Springs by Aadvik Solutions.',
+    image: '/og/portfolio.png',
+  },
+  '/portfolio/chhattisgarh-fest-event': {
+    title: 'Chhattisgarh Fest Mega Event — Event Case Study | Aadvik Solutions',
+    description:
+      'Explore the stage production, branding, and on-ground execution for Chhattisgarh Fest by Aadvik Solutions.',
+    image: '/og/portfolio.png',
+  },
+  // Blog
+  '/blog': {
+    title: 'Insights & Practical Guides | Aadvik Solutions Blog',
+    description:
+      'Practical guides on WhatsApp Business API automation, DIY websites, custom web development, SEO, and business health checks for Indian businesses.',
+    image: '/og/aadvik-default.png',
+  },
+  '/blog/whatsapp-business-api-guide-india': {
+    title: 'WhatsApp Business API Guide for Indian Businesses | Aadvik Solutions',
+    description:
+      'Learn how Official Meta WhatsApp Cloud API differs from the regular WhatsApp Business app, key capabilities, compliance, and setup steps.',
+    image: '/og/whatsapp-automation.png',
+  },
+  '/blog/business-health-check-before-scaling': {
+    title: 'How to Run a Business Health Check Before Scaling | Aadvik Solutions',
+    description:
+      'Use this practical 10-area business health diagnostic checklist to identify operational bottlenecks and build a 30/60/90-day improvement plan.',
+    image: '/og/business-consulting.png',
+  },
+  '/blog/diy-website-vs-custom-website': {
+    title: 'DIY Website Builder vs. Custom Website Development | Aadvik Solutions',
+    description:
+      'Compare a fast no-code template website builder with custom web development so you pick the right foundation for your business.',
+    image: '/og/get-your-website.png',
+  },
+  '/blog/website-development-company-raipur-guide': {
+    title: 'How to Choose a Website Development Company in Raipur | Aadvik Solutions',
+    description:
+      'Evaluating web development agencies in Raipur, Chhattisgarh? Check mobile speed, SEO architecture, CMS control, WhatsApp integration, and post-launch support.',
+    image: '/og/get-your-website.png',
+  },
+  '/blog/digital-marketing-guide-raipur-businesses': {
+    title: 'Digital Marketing Guide for Raipur Businesses | Aadvik Solutions',
+    description:
+      'Practical local growth framework combining Google Business Profile, local SEO, Meta & Google Ads, and fast WhatsApp lead follow-up for Raipur businesses.',
+    image: '/og/services.png',
+  },
+  '/blog/whatsapp-chatbot-use-cases-restaurants-clinics-real-estate': {
+    title: 'WhatsApp Chatbot Use Cases for Restaurants, Clinics & Real Estate | Aadvik Solutions',
+    description:
+      'Practical WhatsApp Business API chatbot workflows for restaurants, clinics, real estate developers, coaching institutes, and retail businesses in India.',
+    image: '/og/whatsapp-automation.png',
+  },
+  '/blog/brand-identity-guide-for-growing-businesses': {
+    title: 'Why Brand Identity Matters More Than Just a Logo | Aadvik Solutions',
+    description:
+      'Learn how typography, color systems, voice, packaging, and consistent digital presentation build lasting customer trust for growing businesses.',
+    image: '/og/about.png',
+  },
 };
 
 const PRIVATE_PREFIXES = [

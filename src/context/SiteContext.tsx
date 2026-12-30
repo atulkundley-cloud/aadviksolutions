@@ -13,14 +13,61 @@ interface SiteContextType {
   updateLocalSettings: (settings: SiteSettings) => void;
 }
 
+interface CachedSitePayload {
+  v: number;
+  ts: number;
+  settings?: SiteSettings;
+  services?: Service[];
+  projects?: Project[];
+  testimonials?: Testimonial[];
+}
+
+const SITE_CACHE_KEY = 'aadvik_site_cache';
+const SITE_CACHE_VERSION = 2;
+
+function readCachedSiteData(): CachedSitePayload | null {
+  try {
+    const raw = localStorage.getItem(SITE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedSitePayload;
+    if (!parsed || parsed.v !== SITE_CACHE_VERSION) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedSiteData(payload: Omit<CachedSitePayload, 'v' | 'ts'>) {
+  try {
+    const data: CachedSitePayload = {
+      v: SITE_CACHE_VERSION,
+      ts: Date.now(),
+      ...payload,
+    };
+    localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 const SiteContext = createContext<SiteContextType | undefined>(undefined);
 
 export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<SiteSettings>(INITIAL_SETTINGS);
-  const [services, setServices] = useState<Service[]>(INITIAL_SERVICES);
-  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(INITIAL_TESTIMONIALS);
-  const [loading, setLoading] = useState<boolean>(true);
+  // Hydrate immediately from cached Supabase data on repeat visits (zero image/content flash)
+  const initialCache = readCachedSiteData();
+  const [settings, setSettings] = useState<SiteSettings>(initialCache?.settings || INITIAL_SETTINGS);
+  const [services, setServices] = useState<Service[]>(
+    initialCache?.services && initialCache.services.length > 0 ? initialCache.services : INITIAL_SERVICES
+  );
+  const [projects, setProjects] = useState<Project[]>(
+    initialCache?.projects && initialCache.projects.length > 0 ? initialCache.projects : INITIAL_PROJECTS
+  );
+  const [testimonials, setTestimonials] = useState<Testimonial[]>(
+    initialCache?.testimonials && initialCache.testimonials.length > 0
+      ? initialCache.testimonials
+      : INITIAL_TESTIMONIALS
+  );
+  const [loading, setLoading] = useState<boolean>(!initialCache);
 
   const loadAll = useCallback(async () => {
     try {
@@ -31,10 +78,23 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         getTestimonials(true),
       ]);
 
-      if (fetchedSettings) setSettings(fetchedSettings);
-      if (fetchedServices && fetchedServices.length > 0) setServices(fetchedServices);
-      if (fetchedProjects && fetchedProjects.length > 0) setProjects(fetchedProjects);
-      if (fetchedTestimonials && fetchedTestimonials.length > 0) setTestimonials(fetchedTestimonials);
+      const nextSettings = fetchedSettings || undefined;
+      const nextServices = fetchedServices && fetchedServices.length > 0 ? fetchedServices : undefined;
+      const nextProjects = fetchedProjects && fetchedProjects.length > 0 ? fetchedProjects : undefined;
+      const nextTestimonials =
+        fetchedTestimonials && fetchedTestimonials.length > 0 ? fetchedTestimonials : undefined;
+
+      if (nextSettings) setSettings(nextSettings);
+      if (nextServices) setServices(nextServices);
+      if (nextProjects) setProjects(nextProjects);
+      if (nextTestimonials) setTestimonials(nextTestimonials);
+
+      writeCachedSiteData({
+        settings: nextSettings,
+        services: nextServices,
+        projects: nextProjects,
+        testimonials: nextTestimonials,
+      });
     } catch (err) {
       console.warn('Error loading dynamic site data:', err);
     } finally {
@@ -48,6 +108,13 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateLocalSettings = (newSettings: SiteSettings) => {
     setSettings(newSettings);
+    const existing = readCachedSiteData();
+    writeCachedSiteData({
+      settings: newSettings,
+      services: existing?.services,
+      projects: existing?.projects,
+      testimonials: existing?.testimonials,
+    });
   };
 
   return (

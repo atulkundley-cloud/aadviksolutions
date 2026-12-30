@@ -53,6 +53,12 @@ function buildJsonLd(route, canonical) {
       email: BUSINESS_INFO.email,
       areaServed: [
         { '@type': 'City', name: 'Raipur' },
+        { '@type': 'City', name: 'Bilaspur' },
+        { '@type': 'City', name: 'Durg' },
+        { '@type': 'City', name: 'Bhilai' },
+        { '@type': 'City', name: 'Korba' },
+        { '@type': 'City', name: 'Rajnandgaon' },
+        { '@type': 'City', name: 'Jagdalpur' },
         { '@type': 'State', name: 'Chhattisgarh' },
         { '@type': 'Country', name: 'India' },
       ],
@@ -92,22 +98,45 @@ function buildJsonLd(route, canonical) {
   ];
 
   if (route.breadcrumb) {
+    const items = [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: `${SITE_URL}/`,
+      },
+    ];
+    if (route.path.startsWith('/services/') && route.path !== '/services/whatsapp-automation/demo') {
+      items.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Services',
+        item: `${SITE_URL}/services`,
+      });
+    } else if (route.path.startsWith('/blog/')) {
+      items.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Blog',
+        item: `${SITE_URL}/blog`,
+      });
+    } else if (route.path.startsWith('/portfolio/')) {
+      items.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Portfolio',
+        item: `${SITE_URL}/portfolio`,
+      });
+    }
+    items.push({
+      '@type': 'ListItem',
+      position: items.length + 1,
+      name: route.breadcrumb,
+      item: canonical,
+    });
     graph.push({
       '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Home',
-          item: `${SITE_URL}/`,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: route.breadcrumb,
-          item: canonical,
-        },
-      ],
+      itemListElement: items,
     });
   }
 
@@ -120,6 +149,12 @@ function buildJsonLd(route, canonical) {
       provider: { '@id': `${SITE_URL}/#organization` },
       areaServed: [
         { '@type': 'City', name: 'Raipur' },
+        { '@type': 'City', name: 'Bilaspur' },
+        { '@type': 'City', name: 'Durg' },
+        { '@type': 'City', name: 'Bhilai' },
+        { '@type': 'City', name: 'Korba' },
+        { '@type': 'City', name: 'Rajnandgaon' },
+        { '@type': 'City', name: 'Jagdalpur' },
         { '@type': 'State', name: 'Chhattisgarh' },
         { '@type': 'Country', name: 'India' },
       ],
@@ -249,7 +284,14 @@ const ROOT_RE = /<div id="root"><\/div>/;
 function buildFallbackBody(route) {
   const heading = escapeAttr(route.title.replace(/\s*\|\s*Aadvik Solutions.*$/i, '').trim());
   const desc = escapeAttr(route.description);
-  return `<div id="root"><main style="max-width:960px;margin:0 auto;padding:48px 20px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.6"><header><a href="/" style="font-weight:800;color:#FF6B00;text-decoration:none;font-size:18px">Aadvik Solutions</a></header><article><h1 style="font-size:32px;margin:20px 0 12px">${heading}</h1><p style="font-size:16px;color:#334155;margin:0 0 24px">${desc}</p><p style="font-size:14px;color:#475569"><strong>Office:</strong> ${escapeAttr(BUSINESS_INFO.streetAddress)}, ${escapeAttr(BUSINESS_INFO.addressLocality)}, ${escapeAttr(BUSINESS_INFO.addressRegion)} ${escapeAttr(BUSINESS_INFO.postalCode)}, India | <strong>Phone:</strong> <a href="tel:${escapeAttr(BUSINESS_INFO.telephone)}">${escapeAttr(BUSINESS_INFO.telephone)}</a></p></article><nav aria-label="Primary links" style="margin-top:24px;display:flex;flex-wrap:wrap;gap:14px;font-size:14px"><a href="/services/website-design-development">Website Development in Raipur</a><a href="/get-your-website">Get Your Website Builder</a><a href="/whatsapp-automation">WhatsApp Business API</a><a href="/business-consulting">Business Consulting</a><a href="/portfolio">Portfolio</a><a href="/blog">Blog</a><a href="/about">About</a><a href="/contact">Contact</a></nav></main></div>`;
+  const isHome = route.path === '/';
+  const bg = isHome
+    ? 'background:radial-gradient(circle at 72% 40%,rgba(255,107,0,0.18) 0%,rgba(22,139,255,0.10) 35%,rgba(9,13,24,0) 70%),linear-gradient(135deg,#090d18 0%,#0f172a 55%,#111827 100%);color:#f8fafc;'
+    : 'background:#FAFAFA;color:#0f172a;';
+  const descColor = isHome ? '#cbd5e1' : '#334155';
+  const metaColor = isHome ? '#94a3b8' : '#475569';
+  const linkColor = isHome ? '#fdba74' : '#ea580c';
+  return `<div id="root"><main style="min-height:100vh;padding:96px 24px 48px;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;line-height:1.6;${bg}"><div style="max-width:1280px;margin:0 auto"><header style="margin-bottom:32px"><a href="/" style="font-weight:800;color:#FF6B00;text-decoration:none;font-size:20px">Aadvik Solutions</a></header><article style="max-width:720px"><h1 style="font-size:clamp(32px,5vw,56px);line-height:1.08;margin:0 0 16px;font-weight:800">${heading}</h1><p style="font-size:16px;color:${descColor};margin:0 0 24px">${desc}</p><p style="font-size:13px;color:${metaColor}"><strong>Office:</strong> ${escapeAttr(BUSINESS_INFO.streetAddress)}, ${escapeAttr(BUSINESS_INFO.addressLocality)}, ${escapeAttr(BUSINESS_INFO.addressRegion)} ${escapeAttr(BUSINESS_INFO.postalCode)}, India | <strong>Phone:</strong> <a href="tel:${escapeAttr(BUSINESS_INFO.telephone)}" style="color:${linkColor}">${escapeAttr(BUSINESS_INFO.telephone)}</a></p></article><nav aria-label="Primary links" style="margin-top:32px;display:flex;flex-wrap:wrap;gap:14px;font-size:13px"><a href="/services/website-design-development" style="color:${linkColor}">Website Development in Raipur</a><a href="/get-your-website" style="color:${linkColor}">Get Your Website Builder</a><a href="/whatsapp-automation" style="color:${linkColor}">WhatsApp Business API</a><a href="/business-consulting" style="color:${linkColor}">Business Consulting</a><a href="/portfolio" style="color:${linkColor}">Portfolio</a><a href="/blog" style="color:${linkColor}">Blog</a><a href="/about" style="color:${linkColor}">About</a><a href="/contact" style="color:${linkColor}">Contact</a></nav></div></main></div>`;
 }
 
 if (!MARKER_RE.test(baseHtml)) {

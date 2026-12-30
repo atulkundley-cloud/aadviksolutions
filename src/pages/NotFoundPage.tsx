@@ -6,6 +6,13 @@ import { Button } from '../components/ui/Button';
 export const NotFoundPage: React.FC = () => {
   useEffect(() => {
     document.title = '404 — Page Not Found | Aadvik Solutions';
+    let robots = document.head.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.setAttribute('name', 'robots');
+      document.head.appendChild(robots);
+    }
+    robots.setAttribute('content', 'noindex, follow');
   }, []);
 
   return (

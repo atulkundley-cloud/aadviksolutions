@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Globe,
   TrendingUp,
+  Search,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
@@ -51,6 +52,7 @@ export const AdminLayout: React.FC = () => {
     { label: 'Testimonials', path: '/admin/testimonials', icon: Star },
     { label: 'Google Reviews & AI', path: '/admin/google-reviews', icon: Star },
     { label: 'Site Settings & SEO', path: '/admin/settings', icon: Settings },
+    { label: 'SEO & Search Console', path: '/admin/seo', icon: Search },
     { label: 'Inquiries Inbox', path: '/admin/enquiries', icon: Mail },
   ];
 

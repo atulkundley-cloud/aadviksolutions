@@ -202,7 +202,7 @@ export const ServiceDetailPage: React.FC = () => {
                 },
                 {
                   q: 'Do you also offer an affordable DIY website option?',
-                  a: 'Yes. Small businesses that want to launch quickly can start with our Get Your Website no-code builder starting at ₹999/year.',
+                  a: 'Yes. Small businesses that want to launch quickly can start with our Get Your Website no-code builder — FREE for 7 days, then ₹499/month.',
                 },
               ].map((faq) => (
                 <div

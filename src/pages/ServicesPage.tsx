@@ -114,16 +114,14 @@ export const ServicesPage: React.FC = () => {
 
                   {/* Actions */}
                   <div className="pt-4 flex flex-wrap items-center gap-3">
-                    {service.slug === 'whatsapp-api' && (
-                      <Button
-                        to="/services/whatsapp-automation"
-                        size="sm"
-                        variant="outline"
-                      >
-                        <span>Explore Dedicated Page</span>
-                        <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                      </Button>
-                    )}
+                    <Button
+                      to={service.slug === 'whatsapp-api' ? '/whatsapp-automation' : `/services/${service.slug}`}
+                      size="sm"
+                      variant="outline"
+                    >
+                      <span>Explore Dedicated Page</span>
+                      <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </Button>
 
                     <Button
                       to={`/contact?service=${encodeURIComponent(service.title)}`}

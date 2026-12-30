@@ -366,7 +366,7 @@ export const WhatsAppDemoPage: React.FC = () => {
           <p className="font-bold text-slate-800">Interactive Sandbox</p>
           <p className="mt-0.5">All changes update live in your browser (no live messages sent).</p>
         </div>
-        <Button to="/services/whatsapp-automation#consultation-form" variant="primary" size="sm" className="w-full text-xs">
+        <Button to="/whatsapp-automation#consultation-form" variant="primary" size="sm" className="w-full text-xs">
           Get This Setup
         </Button>
       </div>
@@ -386,7 +386,7 @@ export const WhatsAppDemoPage: React.FC = () => {
           >
             <Menu className="w-4 h-4" />
           </button>
-          <Link to="/services/whatsapp-automation" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#FF6B00]">
+          <Link to="/whatsapp-automation" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#FF6B00]">
             <ArrowLeft className="w-3.5 h-3.5" /> Back
           </Link>
           <span className="text-slate-300">|</span>
@@ -916,7 +916,7 @@ export const WhatsAppDemoPage: React.FC = () => {
                     </div>
                   </div>
                 ))}
-                <Button to="/services/whatsapp-automation#consultation-form" variant="primary" size="sm">
+                <Button to="/whatsapp-automation#consultation-form" variant="primary" size="sm">
                   Connect My Real WhatsApp Business Number
                 </Button>
               </div>

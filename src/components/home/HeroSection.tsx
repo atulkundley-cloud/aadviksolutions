@@ -28,6 +28,7 @@ export const HeroSection: React.FC = () => {
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
 
   const pointer = useRef({
     targetX: 0,
@@ -229,17 +230,28 @@ export const HeroSection: React.FC = () => {
       onMouseLeave={handleMouseLeave}
       className="relative w-full min-h-[92vh] sm:min-h-screen flex flex-col justify-between pt-[72px] overflow-hidden bg-slate-950"
     >
-      {/* 1. Full-Screen Background Video (100% width & height, zero borders/cards) */}
-      <div className="absolute inset-0 z-0">
+      {/* 1. Full-Screen Background Video (smooth fade-in, zero wrong-image poster flash) */}
+      <div className="absolute inset-0 z-0 bg-[#090d18]">
+        {/* Ambient matching brand glow while video buffers (never flashes OG card image) */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(circle at 72% 40%, rgba(255,107,0,0.18) 0%, rgba(22,139,255,0.10) 35%, rgba(9,13,24,0) 70%), linear-gradient(135deg, #090d18 0%, #0f172a 55%, #111827 100%)',
+          }}
+        />
         <video
           src="/hero-video.mp4"
-          poster="/og/aadvik-default.png"
           autoPlay
           loop
           muted
           playsInline
-          preload="metadata"
-          className="w-full h-full object-cover object-center block scale-[1.01]"
+          preload="auto"
+          onCanPlay={() => setVideoReady(true)}
+          onLoadedData={() => setVideoReady(true)}
+          className={`w-full h-full object-cover object-center block scale-[1.01] transition-opacity duration-700 ${
+            videoReady ? 'opacity-100' : 'opacity-0'
+          }`}
           aria-label="Aadvik Solutions full-screen background video"
         />
 

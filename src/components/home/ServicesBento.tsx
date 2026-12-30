@@ -235,36 +235,48 @@ export const ServicesBento: React.FC = () => {
                 }`}
               >
                 <div
-                  style={{ backgroundImage: theme.bg }}
+                  style={{ backgroundColor: '#0F172A' }}
                   className={`relative h-full w-full rounded-[22px] p-7 sm:p-8 border flex flex-col justify-between overflow-hidden transition-shadow duration-300 ${theme.border} ${
                     isFront
-                      ? 'shadow-[0_26px_55px_-14px_rgba(15,23,42,0.22)]'
-                      : 'shadow-[0_14px_30px_-10px_rgba(15,23,42,0.14)]'
+                      ? 'shadow-[0_26px_55px_-14px_rgba(15,23,42,0.32)]'
+                      : 'shadow-[0_14px_30px_-10px_rgba(15,23,42,0.20)]'
                   }`}
                 >
-                  {/* Subtle decorative geometric arc */}
+                  {/* Same discipline image as /services ("9 Core Disciplines") */}
+                  {service.image_url && (
+                    <img
+                      src={service.image_url}
+                      alt={service.title}
+                      loading="lazy"
+                      className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700"
+                    />
+                  )}
+                  {/* Adaptive dark gradient overlay so text stays crystal clear over every image */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full border-[24px]"
-                    style={{ borderColor: theme.ring }}
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(9,13,24,0.42) 0%, rgba(9,13,24,0.62) 45%, rgba(9,13,24,0.92) 100%)',
+                    }}
                   />
                   {/* Subtle glass top edge highlight */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/90"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/40"
                   />
 
                   <div className="relative z-10">
                     {/* Top Row: Number & Icon */}
                     <div className="flex items-center justify-between mb-6">
                       <div
-                        className="w-12 h-12 rounded-2xl bg-white/90 border border-white shadow-sm flex items-center justify-center"
+                        className="w-12 h-12 rounded-2xl bg-white/95 border border-white shadow-md flex items-center justify-center"
                         style={{ color: theme.accent }}
                       >
                         <IconRenderer name={service.icon} className="w-6 h-6" />
                       </div>
                       <span
-                        className="font-mono text-xs font-extrabold tracking-widest px-2.5 py-1 rounded-full bg-white/75 border border-white"
+                        className="font-mono text-xs font-extrabold tracking-widest px-2.5 py-1 rounded-full bg-white/90 border border-white shadow-sm"
                         style={{ color: theme.accent }}
                       >
                         {String(index + 1).padStart(2, '0')}
@@ -272,12 +284,18 @@ export const ServicesBento: React.FC = () => {
                     </div>
 
                     {/* Title */}
-                    <h3 className="font-display text-2xl sm:text-[26px] font-extrabold text-slate-950 leading-tight mb-3">
+                    <h3
+                      className="font-display text-2xl sm:text-[26px] font-extrabold text-white leading-tight mb-3"
+                      style={{ textShadow: '0 2px 14px rgba(0,0,0,0.45)' }}
+                    >
                       {service.title}
                     </h3>
 
                     {/* Description */}
-                    <p className="text-sm text-slate-800 leading-relaxed">
+                    <p
+                      className="text-sm text-slate-100 leading-relaxed"
+                      style={{ textShadow: '0 1px 8px rgba(0,0,0,0.45)' }}
+                    >
                       {service.short_description}
                     </p>
                   </div>
@@ -289,7 +307,7 @@ export const ServicesBento: React.FC = () => {
                         {service.features.slice(0, 3).map((feat, fIdx) => (
                           <span
                             key={fIdx}
-                            className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/80 backdrop-blur-sm border ${theme.chipBg}`}
+                            className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-md border border-white/25 text-white"
                           >
                             {feat}
                           </span>
@@ -297,15 +315,15 @@ export const ServicesBento: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="pt-3 border-t border-slate-900/10 flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <div className="pt-3 border-t border-white/20 flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
                         {isFront ? 'Drag or click arrows' : 'Click to focus'}
                       </span>
                       {isFront && (
                         <Link
                           to={targetHref}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-slate-950 hover:text-[#EA580C] transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-white hover:text-[#FF6B00] transition-colors"
                         >
                           Explore <ArrowUpRight className="w-3.5 h-3.5" />
                         </Link>

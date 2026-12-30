@@ -15,7 +15,7 @@ import { Button } from '../components/ui/Button';
 export const BlogPostPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const post = BLOG_POSTS.find((p) => p.slug === slug);
-  const related = BLOG_POSTS.filter((p) => p.slug !== slug);
+  const related = BLOG_POSTS.filter((p) => p.slug !== slug).slice(0, 3);
 
   useEffect(() => {
     window.scrollTo(0, 0);

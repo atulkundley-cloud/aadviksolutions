@@ -58,10 +58,10 @@ export const Footer: React.FC = () => {
               Expertise
             </h4>
             <ul className="space-y-2.5 text-sm">
-              {services.slice(0, 6).map((service) => (
+              {services.slice(0, 8).map((service) => (
                 <li key={service.id}>
                   <Link
-                    to={`/services#${service.slug}`}
+                    to={service.slug === 'whatsapp-api' ? '/whatsapp-automation' : `/services/${service.slug}`}
                     className="hover:text-slate-950 transition-colors duration-200 flex items-center justify-between group"
                   >
                     <span>{service.title}</span>
