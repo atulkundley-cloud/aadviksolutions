@@ -36,6 +36,7 @@ export const ALL_MODULES = [
   'expenses',
   'customers',
   'reports',
+  'aggregators',
   'staff',
   'settings',
 ] as const;
@@ -43,7 +44,7 @@ export type SsModule = (typeof ALL_MODULES)[number];
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<SsRole, SsModule[]> = {
   Admin: [...ALL_MODULES],
-  Manager: ['dashboard', 'pos', 'tables', 'kds', 'menu', 'bookings', 'billing', 'inventory', 'expenses', 'customers', 'reports'],
+  Manager: ['dashboard', 'pos', 'tables', 'kds', 'menu', 'bookings', 'billing', 'inventory', 'expenses', 'customers', 'reports', 'aggregators'],
   Biller: ['dashboard', 'pos', 'tables', 'billing', 'customers'],
   Accountant: ['dashboard', 'billing', 'expenses', 'inventory', 'reports'],
   Kitchen: ['kds', 'menu'],

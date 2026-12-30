@@ -9,6 +9,7 @@ import {
   Grid2X2,
   KeyRound,
   LayoutDashboard,
+  Link2,
   Lock,
   LogOut,
   Mail,
@@ -61,6 +62,7 @@ import {
   ReportsView,
   StaffRightsView,
 } from '../../components/restaurant/SpiceStarErpViews';
+import { AggregatorHubViews } from '../../components/restaurant/AggregatorHubViews';
 
 const NAV: { id: SsModule; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -74,6 +76,7 @@ const NAV: { id: SsModule; label: string; icon: React.FC<{ className?: string }>
   { id: 'expenses', label: 'Expenses', icon: Receipt },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'reports', label: 'Sales Reports', icon: BarChart3 },
+  { id: 'aggregators', label: 'Swiggy & Zomato', icon: Link2 },
   { id: 'staff', label: 'Staff & Rights', icon: UserCog },
   { id: 'settings', label: 'Printer & Invoice', icon: Settings },
 ];
@@ -865,7 +868,7 @@ export const SpiceStarApp: React.FC = () => {
                     <div className="flex justify-between items-center"><span>Discount (₹)</span><input type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} className="w-20 px-2 py-1 rounded border text-right" /></div>
                     <div className="flex justify-between items-center"><span>Payment Mode</span>
                       <select value={payMode} onChange={(e) => setPayMode(e.target.value)} className="px-2 py-1 rounded border bg-white">
-                        <option>UPI</option><option>Cash</option><option>Card</option><option>Swiggy</option><option>Zomato</option>
+                        <option>UPI</option><option>Cash</option><option>Card</option><option>Online Prepaid</option>
                       </select>
                     </div>
                     <label className="flex justify-between cursor-pointer"><span>GST ({settings.gst_rate}%)</span><input type="checkbox" checked={gstEnabled} onChange={(e) => setGstEnabled(e.target.checked)} /></label>
@@ -1044,6 +1047,15 @@ export const SpiceStarApp: React.FC = () => {
             <div className="bg-white rounded-2xl border overflow-x-auto"><table className="w-full text-xs text-left"><thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Name</th><th>Phone</th><th>Visits</th><th>Total Spend</th></tr></thead><tbody className="divide-y">{customers.map((c) => <tr key={c.id}><td className="p-3 font-bold">{c.name}</td><td className="font-mono">{c.phone}</td><td>{c.visits}</td><td className="font-bold">₹{Number(c.total_spend).toLocaleString('en-IN')}</td></tr>)}</tbody></table></div>
           )}
           {tab === 'reports' && <ReportsView orders={orders} expenses={expenses} inventory={inventory} settings={settings} />}
+          {tab === 'aggregators' && (
+            <AggregatorHubViews
+              menu={menu}
+              businessName={settings.business_name}
+              businessPhone={settings.phone}
+              businessAddress={settings.address}
+              onNotify={setMsg}
+            />
+          )}
           {tab === 'staff' && <StaffRightsView staff={staff} settings={settings} onRefresh={refresh} onSaveSettings={saveSettings} onNotify={setMsg} />}
           {tab === 'settings' && <PrinterInvoiceStudio settings={settings} onSaveSettings={saveSettings} />}
         </main>
