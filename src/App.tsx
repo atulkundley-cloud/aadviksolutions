@@ -33,6 +33,7 @@ import { AdminEnquiries } from './pages/admin/AdminEnquiries';
 import { AdminOwnWhatsAppPage } from './pages/admin/AdminOwnWhatsAppPage';
 import { AdminGoogleReviewsPage } from './pages/admin/AdminGoogleReviewsPage';
 import { WhatsAppStandaloneApp } from './pages/admin/WhatsAppStandaloneApp';
+import { SpiceStarApp } from './pages/restaurant/SpiceStarApp';
 
 // New Business Consulting & Growth Intelligence Module
 import { BusinessConsultingPage } from './pages/bgi/BusinessConsultingPage';
@@ -149,6 +150,10 @@ export const App: React.FC = () => {
 
               {/* Standalone Installable Mobile App (ONLY WhatsApp Live Inbox) */}
               <Route path="/whatsapp-app" element={<WhatsAppStandaloneApp />} />
+
+              {/* Private Spice Star Family Dhaba Restaurant ERP (hidden from public site & robots.txt) */}
+              <Route path="/restaurant" element={<SpiceStarApp />} />
+              <Route path="/restaurant/*" element={<SpiceStarApp />} />
 
               {/* Single Unified Super Admin Login */}
               <Route path="/admin/login" element={<AdminLoginPage />} />
