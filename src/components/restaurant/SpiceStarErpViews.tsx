@@ -357,13 +357,39 @@ export const InventoryView: React.FC<{
         onSubmit={async (e) => {
           e.preventDefault();
           if (!supabase) return;
+          const cleanName = form.name.trim();
+          const addQty = Number(form.stock) || 0;
+          const enteredRate = Number(form.unit_cost) || 0;
+          const existing = items.find((iv) => iv.name.toLowerCase().trim() === cleanName.toLowerCase());
+
+          if (existing) {
+            const nextStock = Number((Number(existing.stock || 0) + addQty).toFixed(3));
+            const nextRate = enteredRate > 0 ? enteredRate : Number(existing.unit_cost || 0);
+            const { error } = await supabase
+              .from('ss_inventory')
+              .update({
+                stock: nextStock,
+                unit_cost: nextRate,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', existing.id);
+            if (error) {
+              onNotify(`Stock update failed: ${error.message}`);
+              return;
+            }
+            setForm({ ...form, name: '', stock: '', unit_cost: '' });
+            onNotify(`"${existing.name}" already exists — added +${addQty} ${existing.unit} (Total: ${nextStock} ${existing.unit}). No duplicate created!`);
+            onRefresh();
+            return;
+          }
+
           const payload: Record<string, any> = {
-            name: form.name.trim(),
+            name: cleanName,
             category: form.category,
             unit: form.unit.trim() || 'kg',
-            stock: Number(form.stock) || 0,
+            stock: addQty,
             min_alert: Number(form.min_alert) || 5,
-            unit_cost: Number(form.unit_cost) || 0,
+            unit_cost: enteredRate,
           };
           if (form.subcategory) payload.subcategory = form.subcategory;
           let { error } = await supabase.from('ss_inventory').insert(payload);
@@ -376,12 +402,43 @@ export const InventoryView: React.FC<{
             return;
           }
           setForm({ ...form, name: '', stock: '', unit_cost: '' });
-          onNotify('Inventory item added.');
+          onNotify(`Inventory item "${cleanName}" added.`);
           onRefresh();
         }}
         className="bg-white p-4 rounded-2xl border grid grid-cols-2 sm:grid-cols-7 gap-2 text-xs"
       >
-        <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Item Name *" className="px-3 py-2 rounded-lg border" />
+        <div className="relative">
+          <input
+            required
+            list="ss-inv-existing-list"
+            value={form.name}
+            onChange={(e) => {
+              const val = e.target.value;
+              const match = items.find((iv) => iv.name.toLowerCase().trim() === val.toLowerCase().trim());
+              if (match) {
+                setForm({
+                  ...form,
+                  name: match.name,
+                  category: match.category,
+                  subcategory: match.subcategory || '',
+                  unit: match.unit,
+                  unit_cost: match.unit_cost || '',
+                });
+              } else {
+                setForm({ ...form, name: val });
+              }
+            }}
+            placeholder="Item Name * (auto-suggest)"
+            className="w-full px-3 py-2 rounded-lg border"
+          />
+          <datalist id="ss-inv-existing-list">
+            {items.map((iv) => (
+              <option key={iv.id} value={iv.name}>
+                {iv.stock} {iv.unit} · {iv.category}
+              </option>
+            ))}
+          </datalist>
+        </div>
         <select
           value={form.category}
           onChange={(e) => {
@@ -400,10 +457,21 @@ export const InventoryView: React.FC<{
           <option value="">Subcategory (optional)</option>
           {(selectedCatObj?.subcategories || []).map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
-        <input type="number" step="any" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="Quantity" className="px-3 py-2 rounded-lg border" />
+        <input type="number" step="any" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="Quantity (+ add)" className="px-3 py-2 rounded-lg border" />
         <input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="Unit (kg/ltr)" className="px-3 py-2 rounded-lg border" />
         <input type="number" step="any" value={form.unit_cost} onChange={(e) => setForm({ ...form, unit_cost: e.target.value })} placeholder="Rate (₹)" className="px-3 py-2 rounded-lg border" />
-        <button type="submit" className="px-3 py-2 rounded-lg bg-[#EA580C] text-white font-bold">+ Add</button>
+        <button
+          type="submit"
+          className={`px-3 py-2 rounded-lg text-white font-bold ${
+            items.some((iv) => iv.name.toLowerCase().trim() === form.name.toLowerCase().trim())
+              ? 'bg-[#0F3A22]'
+              : 'bg-[#EA580C]'
+          }`}
+        >
+          {items.some((iv) => iv.name.toLowerCase().trim() === form.name.toLowerCase().trim())
+            ? '+ Add Stock'
+            : '+ Add'}
+        </button>
       </form>
 
       <div className="flex flex-wrap gap-2 items-center text-xs">
@@ -870,8 +938,29 @@ export const MenuWithRecipeView: React.FC<{
         onSubmit={async (e) => {
           e.preventDefault();
           if (!supabase) return;
+          const cleanName = newItem.name.trim();
+          const existing = menu.find((m) => m.name.toLowerCase().trim() === cleanName.toLowerCase());
+          if (existing) {
+            const { error } = await supabase
+              .from('ss_menu_items')
+              .update({
+                category: newItem.category,
+                diet: newItem.diet,
+                price: Number(newItem.price) || Number(existing.price),
+                gst_rate: gstRate,
+              })
+              .eq('id', existing.id);
+            if (error) {
+              onNotify(`Update failed: ${error.message}`);
+              return;
+            }
+            setNewItem({ name: '', category: MENU_CATEGORIES[0], diet: 'veg', price: '' });
+            onNotify(`"${existing.name}" already exists — updated price & details (recipe kept). No duplicate created!`);
+            onRefresh();
+            return;
+          }
           await supabase.from('ss_menu_items').insert({
-            name: newItem.name.trim(),
+            name: cleanName,
             category: newItem.category,
             diet: newItem.diet,
             price: Number(newItem.price) || 0,
@@ -879,16 +968,56 @@ export const MenuWithRecipeView: React.FC<{
             available: true,
           });
           setNewItem({ name: '', category: MENU_CATEGORIES[0], diet: 'veg', price: '' });
-          onNotify('Dish added.');
+          onNotify(`Dish "${cleanName}" added.`);
           onRefresh();
         }}
         className="bg-white p-4 rounded-2xl border grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"
       >
-        <input required value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} placeholder="Dish Name *" className="px-3 py-2 rounded-lg border" />
+        <div className="relative">
+          <input
+            required
+            list="ss-menu-existing-list"
+            value={newItem.name}
+            onChange={(e) => {
+              const val = e.target.value;
+              const match = menu.find((m) => m.name.toLowerCase().trim() === val.toLowerCase().trim());
+              if (match) {
+                setNewItem({
+                  name: match.name,
+                  category: match.category,
+                  diet: match.diet,
+                  price: match.price,
+                });
+              } else {
+                setNewItem({ ...newItem, name: val });
+              }
+            }}
+            placeholder="Dish Name * (auto-suggest)"
+            className="w-full px-3 py-2 rounded-lg border"
+          />
+          <datalist id="ss-menu-existing-list">
+            {menu.map((m) => (
+              <option key={m.id} value={m.name}>
+                ₹{m.price} · {m.category}
+              </option>
+            ))}
+          </datalist>
+        </div>
         <select value={newItem.category} onChange={(e) => setNewItem({ ...newItem, category: e.target.value })} className="px-3 py-2 rounded-lg border bg-white">{MENU_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
         <select value={newItem.diet} onChange={(e) => setNewItem({ ...newItem, diet: e.target.value as SsMenuItem['diet'] })} className="px-3 py-2 rounded-lg border bg-white"><option value="veg">Veg</option><option value="non_veg">Non-Veg</option><option value="egg">Egg</option></select>
         <input type="number" required value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} placeholder="Price ₹ *" className="px-3 py-2 rounded-lg border" />
-        <button type="submit" className="px-4 py-2 rounded-lg bg-[#EA580C] text-white font-bold">+ Add Dish</button>
+        <button
+          type="submit"
+          className={`px-4 py-2 rounded-lg text-white font-bold ${
+            menu.some((m) => m.name.toLowerCase().trim() === newItem.name.toLowerCase().trim())
+              ? 'bg-[#0F3A22]'
+              : 'bg-[#EA580C]'
+          }`}
+        >
+          {menu.some((m) => m.name.toLowerCase().trim() === newItem.name.toLowerCase().trim())
+            ? 'Update Dish'
+            : '+ Add Dish'}
+        </button>
       </form>
 
       <div className="bg-white rounded-2xl border overflow-x-auto">
