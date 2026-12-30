@@ -247,11 +247,147 @@ async function createAdminEnquiryFromAi({ phone, email, name, service, message, 
   }
 }
 
+function fallbackRecipeIngredients(dishName) {
+  const d = String(dishName || '').toLowerCase();
+  if (d.includes('paneer')) {
+    return [
+      { name: 'Fresh Paneer', qty: 120, unit: 'g' },
+      { name: 'Cooking Oil', qty: 20, unit: 'ml' },
+      { name: 'Butter', qty: 15, unit: 'g' },
+      { name: 'Cashew (Kaju)', qty: 20, unit: 'g' },
+      { name: 'Onion', qty: 60, unit: 'g' },
+      { name: 'Tomato', qty: 80, unit: 'g' },
+      { name: 'Ginger Garlic Paste', qty: 10, unit: 'g' },
+      { name: 'Cream', qty: 20, unit: 'ml' },
+      { name: 'Spices & Masala', qty: 10, unit: 'g' },
+    ];
+  }
+  if (d.includes('chicken') || d.includes('mutton')) {
+    const meat = d.includes('mutton') ? 'Mutton' : 'Chicken (Curry Cut)';
+    return [
+      { name: meat, qty: 180, unit: 'g' },
+      { name: 'Cooking Oil', qty: 25, unit: 'ml' },
+      { name: 'Onion', qty: 75, unit: 'g' },
+      { name: 'Tomato', qty: 70, unit: 'g' },
+      { name: 'Ginger Garlic Paste', qty: 15, unit: 'g' },
+      { name: 'Curd', qty: 30, unit: 'g' },
+      { name: 'Spices & Masala', qty: 12, unit: 'g' },
+    ];
+  }
+  if (d.includes('biryani') || d.includes('rice') || d.includes('pulao')) {
+    return [
+      { name: 'Basmati Rice', qty: 120, unit: 'g' },
+      { name: 'Cooking Oil', qty: 20, unit: 'ml' },
+      { name: 'Onion', qty: 50, unit: 'g' },
+      { name: 'Ghee', qty: 10, unit: 'g' },
+      { name: 'Spices & Masala', qty: 10, unit: 'g' },
+    ];
+  }
+  if (d.includes('naan') || d.includes('roti') || d.includes('paratha')) {
+    return [
+      { name: 'Wheat Flour (Atta)', qty: 80, unit: 'g' },
+      { name: 'Butter', qty: 10, unit: 'g' },
+    ];
+  }
+  if (d.includes('dal')) {
+    return [
+      { name: 'Yellow Dal', qty: 80, unit: 'g' },
+      { name: 'Cooking Oil', qty: 15, unit: 'ml' },
+      { name: 'Butter', qty: 10, unit: 'g' },
+      { name: 'Onion', qty: 40, unit: 'g' },
+      { name: 'Tomato', qty: 40, unit: 'g' },
+      { name: 'Spices & Masala', qty: 8, unit: 'g' },
+    ];
+  }
+  return [
+    { name: 'Cooking Oil', qty: 15, unit: 'ml' },
+    { name: 'Onion', qty: 40, unit: 'g' },
+    { name: 'Tomato', qty: 40, unit: 'g' },
+    { name: 'Spices & Masala', qty: 8, unit: 'g' },
+  ];
+}
+
+async function handleRecipeGeneration(body, res) {
+  const dishName = String(body.dish_name || '').trim().slice(0, 120);
+  if (!dishName) return res.status(400).json({ error: 'dish_name is required.' });
+  const category = String(body.category || '').trim();
+  const invNames = Array.isArray(body.inventory_items)
+    ? body.inventory_items.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 60)
+    : [];
+
+  const apiKey = process.env.GEMINI_API_KEY || '';
+  if (apiKey) {
+    const models = [
+      process.env.GEMINI_MODEL || 'gemini-flash-lite-latest',
+      'gemini-2.0-flash-lite',
+    ].filter((v, i, arr) => v && arr.indexOf(v) === i);
+
+    const prompt =
+      `Generate a realistic single-serving Indian restaurant recipe ingredient list for "${dishName}"` +
+      (category ? ` (Category: ${category})` : '') +
+      `. If relevant, prefer matching these inventory names exactly: ${invNames.join(', ') || 'standard Indian kitchen ingredients'}.\n` +
+      `Return ONLY a valid JSON array (no markdown, no explanation) where every item has: ` +
+      `{"name": string, "qty": number, "unit": "g"|"ml"|"pcs"|"kg"|"ltr"}. Example: [{"name":"Fresh Paneer","qty":120,"unit":"g"}]`;
+
+    for (const model of models) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const r = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 500 },
+          }),
+        });
+        if (!r.ok) continue;
+        const json = await r.json();
+        const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = raw.replace(/```json|```/gi, '').trim();
+        const match = cleaned.match(/\[[\s\S]*\]/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const ingredients = parsed
+              .map((it) => ({
+                name: String(it?.name || '').trim(),
+                qty: Number(it?.qty) || 0,
+                unit: ['g', 'ml', 'pcs', 'kg', 'ltr'].includes(String(it?.unit || '').toLowerCase())
+                  ? String(it.unit).toLowerCase()
+                  : 'g',
+              }))
+              .filter((it) => it.name && it.qty > 0);
+            if (ingredients.length > 0) {
+              return res.status(200).json({ ok: true, ingredients, source: 'gemini_live' });
+            }
+          }
+        }
+      } catch {
+        // try next model or fallback
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  }
+
+  return res.status(200).json({
+    ok: true,
+    ingredients: fallbackRecipeIngredients(dishName),
+    source: 'fallback',
+  });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  if (body.mode === 'recipe') {
+    return handleRecipeGeneration(body, res);
+  }
   const message = String(body.message || '').trim().slice(0, 1000);
   if (!message) return res.status(400).json({ error: 'Message cannot be empty.' });
 

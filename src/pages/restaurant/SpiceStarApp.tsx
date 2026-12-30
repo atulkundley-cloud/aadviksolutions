@@ -49,12 +49,14 @@ import {
   SsStaffMember,
   SsTable,
   computeBill,
+  deductInventoryForOrder,
   loadAllSpiceStarData,
   openDirectPrintWindow,
 } from '../../lib/spiceStarStore';
 import {
   ExpensesView,
   InventoryView,
+  MenuWithRecipeView,
   PrinterInvoiceStudio,
   ReportsView,
   StaffRightsView,
@@ -199,15 +201,14 @@ export const SpiceStarApp: React.FC = () => {
 
   // Simple creation forms
   const [newTable, setNewTable] = useState({ name: '', floor: 'Family AC Hall', capacity: 4 });
-  const [newItem, setNewItem] = useState({ name: '', category: MENU_CATEGORIES[0], diet: 'veg' as SsMenuItem['diet'], price: 200 });
   const [newBooking, setNewBooking] = useState({
     guest_name: '',
     phone: '',
     event_type: 'Birthday Party' as SsBooking['event_type'],
     event_date: new Date().toISOString().slice(0, 10),
     event_time: '19:30',
-    guests: 15,
-    advance_paid: 0,
+    guests: '' as string | number,
+    advance_paid: '' as string | number,
     notes: '',
   });
 
@@ -469,6 +470,18 @@ export const SpiceStarApp: React.FC = () => {
       }
     }
 
+    // Real-time inventory deduction when billing / generating invoice
+    if (mode === 'invoice' && savedOrder) {
+      const deductedCount = await deductInventoryForOrder(
+        cart.map((it) => ({ menu_id: it.menu_id, qty: it.qty })),
+        menu,
+        inventory
+      );
+      if (deductedCount > 0) {
+        setMsg(`Saved ${savedOrder.order_number} & Paid! Auto-deducted ${deductedCount} inventory item(s).`);
+      }
+    }
+
     // Direct thermal auto-print!
     if (savedOrder) {
       if (mode === 'kot' && settings.auto_print_kot) {
@@ -479,6 +492,46 @@ export const SpiceStarApp: React.FC = () => {
     }
 
     resetPos();
+    await refresh();
+  };
+
+  const settleOrder = async (order: SsOrder, mode: string = 'UPI') => {
+    if (!supabase) return;
+    setErr('');
+    const { data, error } = await supabase
+      .from('ss_orders')
+      .update({ payment_status: 'paid', payment_mode: mode })
+      .eq('id', order.id)
+      .select()
+      .single();
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+    const settled = data as SsOrder;
+
+    // Free table immediately from Live Tables!
+    if (settled.order_type === 'dine_in' && settled.table_name) {
+      const tbl = tables.find((t) => t.name === settled.table_name);
+      if (tbl) {
+        await supabase.from('ss_tables').update({ status: 'available' }).eq('id', tbl.id);
+      }
+    }
+
+    // Auto-deduct inventory based on saved recipes
+    const deductedCount = await deductInventoryForOrder(
+      (settled.items || []).map((it) => ({ menu_id: it.menu_id, qty: it.qty })),
+      menu,
+      inventory
+    );
+
+    if (settings.auto_print_invoice) {
+      openDirectPrintWindow('invoice', settled, settings);
+    }
+
+    setMsg(
+      `Bill ${settled.order_number} settled (${mode})! Table cleared${deductedCount > 0 ? ` · ${deductedCount} stock item(s) deducted` : ''}.`
+    );
     await refresh();
   };
 
@@ -552,7 +605,7 @@ export const SpiceStarApp: React.FC = () => {
               </button>
             </form>
             <div className="pt-3 border-t border-slate-100 text-center text-[11px] text-slate-400">
-              Powered by <span className="font-semibold text-slate-600">Aadvik Solutions</span>
+              Tech Partner: <span className="font-semibold text-slate-600">Aadvik Solutions</span>
             </div>
           </div>
         </div>
@@ -641,7 +694,7 @@ export const SpiceStarApp: React.FC = () => {
         <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-orange-200 hover:bg-white/10">
           <LogOut className="w-3.5 h-3.5" /> Sign Out
         </button>
-        <p className="px-3 text-[10px] text-emerald-100/60">Powered by <span className="font-semibold text-emerald-50">Aadvik Solutions</span></p>
+        <p className="px-3 text-[10px] text-emerald-100/60">Tech Partner: <span className="font-semibold text-emerald-50">Aadvik Solutions</span></p>
       </div>
     </div>
   );
@@ -713,6 +766,30 @@ export const SpiceStarApp: React.FC = () => {
                   <button onClick={async () => { await supabase?.from('ss_menu_items').insert(STARTER_MENU); setMsg('Loaded 12 starter dishes.'); refresh(); }} className="px-4 py-2 rounded-xl bg-[#EA580C] text-white text-xs font-bold">+ Load 12 Starter Dishes</button>
                 )}
               </div>
+
+              {openOrders.length > 0 && (
+                <div className="bg-white rounded-2xl border border-orange-200 p-5 space-y-3 shadow-sm">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-sm font-extrabold text-[#0F3A22]">Live Unbilled Tables &amp; Orders ({openOrders.length})</h3>
+                    <button onClick={() => setTab('tables')} className="text-xs font-bold text-[#EA580C] underline">View All Tables</button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    {openOrders.map((o) => (
+                      <div key={o.id} className="p-3.5 rounded-xl border-2 border-orange-200 bg-orange-50/40 space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className="font-extrabold text-[#0F3A22]">{o.table_name || ORDER_TYPE_LABELS[o.order_type]}</span>
+                          <span className="font-mono text-[10px] font-bold text-[#EA580C]">{o.order_number}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-600">{o.customer_name} · {(o.items || []).length} items · <strong className="text-[#0F3A22]">₹{Number(o.total).toFixed(2)}</strong></div>
+                        <div className="flex gap-1.5">
+                          <button onClick={() => loadOrderIntoPos(o)} className="flex-1 py-1.5 rounded-lg border bg-white font-bold">Edit / Add</button>
+                          <button onClick={() => settleOrder(o, payMode)} className="flex-1 py-1.5 rounded-lg bg-[#EA580C] text-white font-bold">Settle Bill</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -807,7 +884,7 @@ export const SpiceStarApp: React.FC = () => {
             </div>
           )}
 
-          {/* TABLES */}
+          {/* TABLES (Live Unbilled KOT tracking + Instant Settle Bill) */}
           {tab === 'tables' && (
             <div className="space-y-4">
               <form onSubmit={async (e) => { e.preventDefault(); await supabase?.from('ss_tables').insert({ ...newTable, status: 'available' }); setNewTable({ name: '', floor: 'Family AC Hall', capacity: 4 }); refresh(); }} className="bg-white p-4 rounded-2xl border flex flex-wrap gap-2 text-xs">
@@ -816,15 +893,49 @@ export const SpiceStarApp: React.FC = () => {
                 <input type="number" min={1} value={newTable.capacity} onChange={(e) => setNewTable({ ...newTable, capacity: Number(e.target.value) })} className="w-20 px-3 py-2 rounded-lg border" />
                 <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F3A22] text-white font-bold">+ Add Table</button>
               </form>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {tables.map((t) => (
-                  <div key={t.id} className="bg-white rounded-2xl border p-4 space-y-2 shadow-sm">
-                    <div className="flex justify-between"><div><div className="font-bold text-sm">{t.name}</div><div className="text-[11px] text-slate-500">{t.floor} · {t.capacity} seats</div></div><button onClick={async () => { await supabase?.from('ss_tables').delete().eq('id', t.id); refresh(); }} className="text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button></div>
-                    <select value={t.status} onChange={async (e) => { await supabase?.from('ss_tables').update({ status: e.target.value }).eq('id', t.id); refresh(); }} className="w-full px-2 py-1.5 rounded-lg border text-xs font-bold">
-                      <option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="billed">Billed</option>
-                    </select>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {tables.map((t) => {
+                  const liveOrder = openOrders.find((o) => o.order_type === 'dine_in' && o.table_name === t.name);
+                  return (
+                    <div key={t.id} className={`rounded-2xl border-2 p-4 space-y-2.5 shadow-sm ${liveOrder ? 'bg-orange-50/70 border-[#EA580C]' : 'bg-white border-slate-200'}`}>
+                      <div className="flex justify-between">
+                        <div>
+                          <div className="font-bold text-sm text-[#0F3A22]">{t.name}</div>
+                          <div className="text-[11px] text-slate-500">{t.floor} · {t.capacity} seats</div>
+                        </div>
+                        <button onClick={async () => { await supabase?.from('ss_tables').delete().eq('id', t.id); refresh(); }} className="text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </div>
+
+                      {liveOrder ? (
+                        <div className="space-y-2 pt-1 border-t border-orange-200">
+                          <div className="flex justify-between items-center text-[11px]">
+                            <span className="px-2 py-0.5 rounded-full bg-[#EA580C] text-white font-bold">LIVE KOT</span>
+                            <span className="font-mono font-bold text-[#0F3A22]">{liveOrder.order_number}</span>
+                          </div>
+                          <div className="text-xs font-bold text-[#2B1810]">
+                            ₹{Number(liveOrder.total).toFixed(2)} <span className="font-normal text-slate-500">({(liveOrder.items || []).length} items)</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                            <button onClick={() => loadOrderIntoPos(liveOrder)} className="py-1.5 rounded-lg border bg-white font-bold">Edit / Add</button>
+                            <button onClick={() => openDirectPrintWindow('kot', liveOrder, settings)} className="py-1.5 rounded-lg border bg-white font-bold">KOT</button>
+                          </div>
+                          <button onClick={() => settleOrder(liveOrder, payMode)} className="w-full py-2 rounded-lg bg-[#0F3A22] hover:bg-[#0a2918] text-white text-xs font-bold">
+                            Settle Bill &amp; Invoice
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <select value={t.status} onChange={async (e) => { await supabase?.from('ss_tables').update({ status: e.target.value }).eq('id', t.id); refresh(); }} className="w-full px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">
+                            <option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="billed">Billed</option>
+                          </select>
+                          <button onClick={() => { resetPos(); setOrderType('dine_in'); setTableName(t.name); setTab('pos'); }} className="w-full py-1.5 rounded-lg border border-[#0F3A22]/30 text-[#0F3A22] text-[11px] font-bold hover:bg-emerald-50">
+                            + Take Order
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -842,34 +953,60 @@ export const SpiceStarApp: React.FC = () => {
             </div>
           )}
 
-          {/* MENU */}
+          {/* MENU (with Bulk Upload + Gemini AI Recipe Manager) */}
           {tab === 'menu' && (
-            <div className="space-y-4">
-              <form onSubmit={async (e) => { e.preventDefault(); await supabase?.from('ss_menu_items').insert({ ...newItem, gst_rate: settings.gst_rate, available: true }); setNewItem({ name: '', category: MENU_CATEGORIES[0], diet: 'veg', price: 200 }); refresh(); }} className="bg-white p-4 rounded-2xl border grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                <input required value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} placeholder="Dish Name" className="px-3 py-2 rounded-lg border" />
-                <select value={newItem.category} onChange={(e) => setNewItem({ ...newItem, category: e.target.value })} className="px-3 py-2 rounded-lg border bg-white">{MENU_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
-                <select value={newItem.diet} onChange={(e) => setNewItem({ ...newItem, diet: e.target.value as SsMenuItem['diet'] })} className="px-3 py-2 rounded-lg border bg-white"><option value="veg">Veg</option><option value="non_veg">Non-Veg</option><option value="egg">Egg</option></select>
-                <input type="number" required value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: Number(e.target.value) })} className="px-3 py-2 rounded-lg border" />
-                <button type="submit" className="px-4 py-2 rounded-lg bg-[#EA580C] text-white font-bold">+ Add Dish</button>
-              </form>
-              <div className="bg-white rounded-2xl border overflow-x-auto"><table className="w-full text-xs text-left"><thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Dish</th><th>Category</th><th>Type</th><th>Price</th><th className="p-3 text-right">Action</th></tr></thead><tbody className="divide-y">{menu.map((m) => <tr key={m.id}><td className="p-3 font-bold">{m.name}</td><td>{m.category}</td><td className="uppercase">{m.diet}</td><td className="font-bold">₹{m.price}</td><td className="p-3 text-right"><button onClick={async () => { await supabase?.from('ss_menu_items').delete().eq('id', m.id); refresh(); }} className="text-rose-500"><Trash2 className="w-4 h-4 inline" /></button></td></tr>)}</tbody></table></div>
-            </div>
+            <MenuWithRecipeView
+              menu={menu}
+              inventory={inventory}
+              gstRate={settings.gst_rate}
+              onRefresh={refresh}
+              onNotify={setMsg}
+            />
           )}
 
-          {/* BOOKINGS */}
+          {/* BOOKINGS (PAX + Advance + Notes) */}
           {tab === 'bookings' && (
             <div className="space-y-4">
-              <form onSubmit={async (e) => { e.preventDefault(); await supabase?.from('ss_bookings').insert({ ...newBooking, status: 'confirmed' }); setNewBooking({ ...newBooking, guest_name: '', phone: '', notes: '', advance_paid: 0 }); refresh(); }} className="bg-white p-5 rounded-2xl border grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await supabase?.from('ss_bookings').insert({
+                    guest_name: newBooking.guest_name.trim(),
+                    phone: newBooking.phone.trim(),
+                    event_type: newBooking.event_type,
+                    event_date: newBooking.event_date,
+                    event_time: newBooking.event_time,
+                    guests: Number(newBooking.guests) || 1,
+                    advance_paid: Number(newBooking.advance_paid) || 0,
+                    notes: newBooking.notes.trim(),
+                    status: 'confirmed',
+                  });
+                  setNewBooking({ ...newBooking, guest_name: '', phone: '', guests: '', advance_paid: '', notes: '' });
+                  setMsg('Party / Event booking saved!');
+                  refresh();
+                }}
+                className="bg-white p-5 rounded-2xl border grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"
+              >
                 <input required value={newBooking.guest_name} onChange={(e) => setNewBooking({ ...newBooking, guest_name: e.target.value })} placeholder="Guest Name *" className="px-3 py-2 rounded-lg border" />
                 <input required value={newBooking.phone} onChange={(e) => setNewBooking({ ...newBooking, phone: e.target.value })} placeholder="Phone *" className="px-3 py-2 rounded-lg border" />
                 <select value={newBooking.event_type} onChange={(e) => setNewBooking({ ...newBooking, event_type: e.target.value as SsBooking['event_type'] })} className="px-3 py-2 rounded-lg border bg-white"><option>Birthday Party</option><option>Kitty Party</option><option>Family Gathering</option><option>Event Reservation</option></select>
                 <input type="date" value={newBooking.event_date} onChange={(e) => setNewBooking({ ...newBooking, event_date: e.target.value })} className="px-3 py-2 rounded-lg border" />
                 <input type="time" value={newBooking.event_time} onChange={(e) => setNewBooking({ ...newBooking, event_time: e.target.value })} className="px-3 py-2 rounded-lg border" />
-                <input type="number" value={newBooking.guests} onChange={(e) => setNewBooking({ ...newBooking, guests: Number(e.target.value) })} className="px-3 py-2 rounded-lg border" />
-                <input type="number" value={newBooking.advance_paid} onChange={(e) => setNewBooking({ ...newBooking, advance_paid: Number(e.target.value) })} placeholder="Advance ₹" className="px-3 py-2 rounded-lg border" />
+                <input type="number" min={1} value={newBooking.guests} onChange={(e) => setNewBooking({ ...newBooking, guests: e.target.value })} placeholder="PAX (No. of Guests)" className="px-3 py-2 rounded-lg border" />
+                <input type="number" min={0} value={newBooking.advance_paid} onChange={(e) => setNewBooking({ ...newBooking, advance_paid: e.target.value })} placeholder="Advance Paid (₹)" className="px-3 py-2 rounded-lg border" />
+                <input value={newBooking.notes} onChange={(e) => setNewBooking({ ...newBooking, notes: e.target.value })} placeholder="Note (Decoration / Menu preference...)" className="px-3 py-2 rounded-lg border col-span-2 sm:col-span-3" />
                 <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F3A22] text-white font-bold">+ Save Booking</button>
               </form>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{bookings.map((b) => <div key={b.id} className="bg-white rounded-2xl border p-4 text-xs space-y-1"><div className="flex justify-between"><strong className="text-sm text-[#0F3A22]">{b.guest_name}</strong><span className="px-2 py-0.5 rounded-full bg-orange-50 text-[#EA580C] font-bold">{b.event_type}</span></div><div>{b.phone} · {b.guests} guests · {b.event_date} {b.event_time}</div><div>Advance: <strong>₹{b.advance_paid}</strong></div></div>)}</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {bookings.map((b) => (
+                  <div key={b.id} className="bg-white rounded-2xl border p-4 text-xs space-y-1">
+                    <div className="flex justify-between"><strong className="text-sm text-[#0F3A22]">{b.guest_name}</strong><span className="px-2 py-0.5 rounded-full bg-orange-50 text-[#EA580C] font-bold">{b.event_type}</span></div>
+                    <div>{b.phone} · <strong>{b.guests} PAX</strong> · {b.event_date} {b.event_time}</div>
+                    <div>Advance: <strong>₹{b.advance_paid}</strong></div>
+                    {b.notes && <div className="text-slate-600 bg-slate-50 border rounded-lg px-2.5 py-1.5 mt-1">Note: {b.notes}</div>}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -889,6 +1026,9 @@ export const SpiceStarApp: React.FC = () => {
                       <td className="p-3 text-right space-x-1 whitespace-nowrap">
                         <button onClick={() => loadOrderIntoPos(o)} className="px-2 py-1 rounded border text-[10px] font-bold">Edit</button>
                         <button onClick={() => openDirectPrintWindow('kot', o, settings)} className="px-2 py-1 rounded border text-[10px] font-bold">KOT</button>
+                        {o.payment_status !== 'paid' && (
+                          <button onClick={() => settleOrder(o, payMode)} className="px-2 py-1 rounded bg-[#0F3A22] text-white text-[10px] font-bold">Settle</button>
+                        )}
                         <button onClick={() => openDirectPrintWindow('invoice', o, settings)} className="px-2 py-1 rounded bg-[#EA580C] text-white text-[10px] font-bold">Invoice</button>
                       </td>
                     </tr>
@@ -903,7 +1043,7 @@ export const SpiceStarApp: React.FC = () => {
           {tab === 'customers' && (
             <div className="bg-white rounded-2xl border overflow-x-auto"><table className="w-full text-xs text-left"><thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Name</th><th>Phone</th><th>Visits</th><th>Total Spend</th></tr></thead><tbody className="divide-y">{customers.map((c) => <tr key={c.id}><td className="p-3 font-bold">{c.name}</td><td className="font-mono">{c.phone}</td><td>{c.visits}</td><td className="font-bold">₹{Number(c.total_spend).toLocaleString('en-IN')}</td></tr>)}</tbody></table></div>
           )}
-          {tab === 'reports' && <ReportsView orders={orders} expenses={expenses} settings={settings} />}
+          {tab === 'reports' && <ReportsView orders={orders} expenses={expenses} inventory={inventory} settings={settings} />}
           {tab === 'staff' && <StaffRightsView staff={staff} settings={settings} onRefresh={refresh} onSaveSettings={saveSettings} onNotify={setMsg} />}
           {tab === 'settings' && <PrinterInvoiceStudio settings={settings} onSaveSettings={saveSettings} />}
         </main>

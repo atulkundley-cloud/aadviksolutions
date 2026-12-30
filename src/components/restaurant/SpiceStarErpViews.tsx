@@ -1,32 +1,43 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
+  ChefHat,
   Download,
   MessageSquare,
+  Pencil,
   Plus,
   Printer,
   Share2,
   Trash2,
+  Upload,
+  Wand2,
+  X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
   ALL_MODULES,
   ALL_ROLES,
   EXPENSE_CATEGORIES,
+  MENU_CATEGORIES,
   ORDER_TYPE_LABELS,
   SPICE_STAR,
   STARTER_INVENTORY,
   SsExpense,
   SsInventoryItem,
+  SsMenuItem,
   SsModule,
   SsOrder,
+  SsRecipeIngredient,
   SsRole,
   SsSettings,
   SsStaffMember,
+  buildBillQrUrl,
   openDirectPrintWindow,
+  parseCsvRows,
 } from '../../lib/spiceStarStore';
 
-/* ---------------- INVENTORY VIEW ---------------- */
+/* ---------------- INVENTORY VIEW (Rate + Total Value + Bulk Upload) ---------------- */
 export const InventoryView: React.FC<{
   items: SsInventoryItem[];
   onRefresh: () => void;
@@ -36,14 +47,22 @@ export const InventoryView: React.FC<{
     name: '',
     category: 'Groceries',
     unit: 'kg',
-    stock: 0,
+    stock: '' as string | number,
     min_alert: 5,
-    unit_cost: 0,
+    unit_cost: '' as string | number,
   });
+  const [showBulk, setShowBulk] = useState(false);
+  const [bulkText, setBulkText] = useState('');
+  const [importing, setImporting] = useState(false);
+
+  const totalInventoryValue = useMemo(
+    () => items.reduce((s, it) => s + Number(it.stock || 0) * Number(it.unit_cost || 0), 0),
+    [items]
+  );
 
   const adjust = async (item: SsInventoryItem, delta: number) => {
     if (!supabase) return;
-    const next = Math.max(0, Number(item.stock) + delta);
+    const next = Math.max(0, Number((Number(item.stock) + delta).toFixed(3)));
     await supabase.from('ss_inventory').update({ stock: next, updated_at: new Date().toISOString() }).eq('id', item.id);
     onRefresh();
   };
@@ -55,23 +74,111 @@ export const InventoryView: React.FC<{
     onRefresh();
   };
 
+  const handleBulkFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setBulkText(String(reader.result || ''));
+    reader.readAsText(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (!supabase || !bulkText.trim()) return;
+    setImporting(true);
+    try {
+      const rows = parseCsvRows(bulkText);
+      const payload = rows
+        .filter((r, i) => {
+          if (i === 0 && /item|name/i.test(r[0] || '')) return false; // skip header row
+          return Boolean((r[0] || '').trim());
+        })
+        .map((r) => ({
+          name: (r[0] || '').trim(),
+          category: (r[1] || 'Groceries').trim() || 'Groceries',
+          stock: Number(r[2]) || 0,
+          unit_cost: Number(r[3]) || 0,
+          unit: (r[4] || 'kg').trim() || 'kg',
+          min_alert: Number(r[5]) || 5,
+        }));
+
+      if (payload.length === 0) {
+        onNotify('No valid rows found. Format: Item Name, Category, Quantity, Rate, Unit');
+        return;
+      }
+      const { error } = await supabase.from('ss_inventory').insert(payload);
+      if (error) {
+        onNotify(`Bulk import failed: ${error.message}`);
+        return;
+      }
+      setBulkText('');
+      setShowBulk(false);
+      onNotify(`Bulk uploaded ${payload.length} inventory items!`);
+      onRefresh();
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-between items-center gap-2">
-        <h2 className="text-lg font-extrabold text-[#0F3A22]">Inventory &amp; Stock Management</h2>
-        {items.length === 0 && (
-          <button onClick={loadStarter} className="px-3.5 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold">
-            + Load Starter Inventory
+        <div>
+          <h2 className="text-lg font-extrabold text-[#0F3A22]">Inventory &amp; Stock Management</h2>
+          <p className="text-xs text-slate-500">Auto-deducts in real time when dishes with recipes are sold.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#0F3A22]">
+            Total Value: ₹{totalInventoryValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+          </span>
+          <button onClick={() => setShowBulk((v) => !v)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EA580C] text-white text-xs font-bold">
+            <Upload className="w-3.5 h-3.5" /> Bulk Upload
           </button>
-        )}
+          {items.length === 0 && (
+            <button onClick={loadStarter} className="px-3.5 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold">
+              + Load Starter
+            </button>
+          )}
+        </div>
       </div>
+
+      {showBulk && (
+        <div className="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 space-y-3 text-xs">
+          <div className="flex justify-between items-center">
+            <strong className="text-[#2B1810]">Bulk Upload Inventory (CSV File or Paste Rows)</strong>
+            <button onClick={() => setShowBulk(false)} className="text-slate-500"><X className="w-4 h-4" /></button>
+          </div>
+          <p className="text-[11px] text-slate-600">
+            Columns: <code>Item Name, Category, Quantity, Rate, Unit (optional)</code> — Example: <code>Fresh Paneer, Dairy, 10, 340, kg</code>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="file" accept=".csv,.txt" onChange={handleBulkFile} className="text-xs" />
+          </div>
+          <textarea
+            rows={4}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            placeholder={'Item Name, Category, Quantity, Rate, Unit\nFresh Paneer, Dairy, 10, 340, kg\nCashew (Kaju), Dry Fruits, 2, 850, kg\nCooking Oil, Groceries, 25, 135, ltr'}
+            className="w-full p-3 rounded-xl border bg-white font-mono text-[11px]"
+          />
+          <button disabled={importing || !bulkText.trim()} onClick={handleBulkImport} className="px-4 py-2 rounded-xl bg-[#0F3A22] text-white font-bold disabled:opacity-50">
+            {importing ? 'Importing...' : 'Import Inventory Items'}
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={async (e) => {
           e.preventDefault();
           if (!supabase) return;
-          await supabase.from('ss_inventory').insert(form);
-          setForm({ name: '', category: 'Groceries', unit: 'kg', stock: 0, min_alert: 5, unit_cost: 0 });
+          await supabase.from('ss_inventory').insert({
+            name: form.name.trim(),
+            category: form.category.trim() || 'Groceries',
+            unit: form.unit.trim() || 'kg',
+            stock: Number(form.stock) || 0,
+            min_alert: Number(form.min_alert) || 5,
+            unit_cost: Number(form.unit_cost) || 0,
+          });
+          setForm({ name: '', category: 'Groceries', unit: 'kg', stock: '', min_alert: 5, unit_cost: '' });
           onNotify('Inventory item added.');
           onRefresh();
         }}
@@ -79,26 +186,36 @@ export const InventoryView: React.FC<{
       >
         <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Item Name *" className="px-3 py-2 rounded-lg border col-span-2" />
         <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Category" className="px-3 py-2 rounded-lg border" />
+        <input type="number" step="any" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="Quantity" className="px-3 py-2 rounded-lg border" />
         <input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="Unit (kg/ltr)" className="px-3 py-2 rounded-lg border" />
-        <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })} placeholder="Stock" className="px-3 py-2 rounded-lg border" />
-        <input type="number" value={form.min_alert} onChange={(e) => setForm({ ...form, min_alert: Number(e.target.value) })} placeholder="Low Alert" className="px-3 py-2 rounded-lg border" />
+        <input type="number" step="any" value={form.unit_cost} onChange={(e) => setForm({ ...form, unit_cost: e.target.value })} placeholder="Rate (₹)" className="px-3 py-2 rounded-lg border" />
         <button type="submit" className="px-3 py-2 rounded-lg bg-[#EA580C] text-white font-bold">+ Add</button>
       </form>
 
       <div className="bg-white rounded-2xl border overflow-x-auto">
         <table className="w-full text-xs text-left">
           <thead className="border-b bg-slate-50 text-slate-500">
-            <tr><th className="p-3">Item</th><th>Category</th><th>Stock</th><th>Alert</th><th>Status</th><th className="p-3 text-right">Quick Adjust</th></tr>
+            <tr>
+              <th className="p-3">Item</th>
+              <th>Category</th>
+              <th>Qty</th>
+              <th>Rate (₹)</th>
+              <th>Total Value (₹)</th>
+              <th>Status</th>
+              <th className="p-3 text-right">Quick Adjust</th>
+            </tr>
           </thead>
           <tbody className="divide-y">
             {items.map((it) => {
               const low = Number(it.stock) <= Number(it.min_alert);
+              const val = Number(it.stock || 0) * Number(it.unit_cost || 0);
               return (
                 <tr key={it.id}>
                   <td className="p-3 font-bold">{it.name}</td>
                   <td>{it.category}</td>
-                  <td className="font-mono font-bold">{it.stock} {it.unit}</td>
-                  <td>{it.min_alert} {it.unit}</td>
+                  <td className="font-mono font-bold">{Number(it.stock).toLocaleString('en-IN', { maximumFractionDigits: 3 })} {it.unit}</td>
+                  <td className="font-mono">₹{Number(it.unit_cost || 0).toLocaleString('en-IN')}</td>
+                  <td className="font-mono font-bold text-[#0F3A22]">₹{val.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
                   <td>
                     {low ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px]">
@@ -126,7 +243,7 @@ export const InventoryView: React.FC<{
   );
 };
 
-/* ---------------- EXPENSES VIEW ---------------- */
+/* ---------------- EXPENSES VIEW (with Other option) ---------------- */
 export const ExpensesView: React.FC<{
   expenses: SsExpense[];
   onRefresh: () => void;
@@ -163,9 +280,9 @@ export const ExpensesView: React.FC<{
         className="bg-white p-4 rounded-2xl border grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs"
       >
         <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="px-3 py-2 rounded-lg border bg-white col-span-2 sm:col-span-1">
-          {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Expense Detail *" className="px-3 py-2 rounded-lg border col-span-2" />
+        <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={form.category === 'Other' ? 'Specify Other Expense *' : 'Expense Detail *'} className="px-3 py-2 rounded-lg border col-span-2" />
         <input type="number" required min={1} value={form.amount || ''} onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })} placeholder="Amount ₹" className="px-3 py-2 rounded-lg border" />
         <select value={form.payment_mode} onChange={(e) => setForm({ ...form, payment_mode: e.target.value })} className="px-3 py-2 rounded-lg border bg-white">
           <option>Cash</option><option>UPI</option><option>Card</option><option>Bank</option>
@@ -202,7 +319,7 @@ export const ExpensesView: React.FC<{
   );
 };
 
-/* ---------------- STAFF & EDITABLE RIGHTS VIEW ---------------- */
+/* ---------------- STAFF ADD / MANAGE / DELETE & EDITABLE RIGHTS ---------------- */
 export const StaffRightsView: React.FC<{
   staff: SsStaffMember[];
   settings: SsSettings;
@@ -211,6 +328,8 @@ export const StaffRightsView: React.FC<{
   onNotify: (m: string) => void;
 }> = ({ staff, settings, onRefresh, onSaveSettings, onNotify }) => {
   const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'Biller' as SsRole, pin: '123456' });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<SsStaffMember | null>(null);
 
   const togglePerm = async (role: SsRole, mod: SsModule) => {
     const cur = settings.role_permissions[role] || [];
@@ -221,16 +340,42 @@ export const StaffRightsView: React.FC<{
     });
   };
 
+  const saveEdit = async () => {
+    if (!supabase || !editDraft) return;
+    const { error } = await supabase
+      .from('ss_staff')
+      .update({
+        name: editDraft.name.trim(),
+        phone: editDraft.phone.trim(),
+        email: editDraft.email.trim(),
+        role: editDraft.role,
+        pin: String(editDraft.pin || '123456').replace(/\D/g, '').padStart(6, '0').slice(0, 6),
+        active: editDraft.active,
+      })
+      .eq('id', editDraft.id);
+    if (error) {
+      onNotify(`Update failed: ${error.message}`);
+      return;
+    }
+    setEditingId(null);
+    setEditDraft(null);
+    onNotify('Staff details updated.');
+    onRefresh();
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl border p-5 space-y-4">
-        <h2 className="text-lg font-extrabold text-[#0F3A22]">Staff Management &amp; 6-Digit PINs</h2>
+        <h2 className="text-lg font-extrabold text-[#0F3A22]">Staff Management (Add / Manage / Delete)</h2>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             if (!supabase) return;
             await supabase.from('ss_staff').insert({
-              ...form,
+              name: form.name.trim(),
+              phone: form.phone.trim(),
+              email: form.email.trim(),
+              role: form.role,
               pin: form.pin.replace(/\D/g, '').padStart(6, '0').slice(0, 6),
               active: true,
             });
@@ -241,8 +386,8 @@ export const StaffRightsView: React.FC<{
           className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs"
         >
           <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Staff Name *" className="px-3 py-2 rounded-lg border" />
-          <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone" className="px-3 py-2 rounded-lg border" />
-          <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email" className="px-3 py-2 rounded-lg border" />
+          <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Mobile Number" className="px-3 py-2 rounded-lg border" />
+          <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email ID" className="px-3 py-2 rounded-lg border" />
           <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as SsRole })} className="px-3 py-2 rounded-lg border bg-white">
             {ALL_ROLES.map((r) => <option key={r}>{r}</option>)}
           </select>
@@ -253,22 +398,52 @@ export const StaffRightsView: React.FC<{
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="border-b bg-slate-50 text-slate-500">
-              <tr><th className="p-2.5">Name</th><th>Role</th><th>Phone</th><th>6-Digit PIN</th><th className="p-2.5 text-right">Action</th></tr>
+              <tr><th className="p-2.5">Name</th><th>Role</th><th>Mobile</th><th>Email</th><th>6-Digit PIN</th><th>Status</th><th className="p-2.5 text-right">Manage</th></tr>
             </thead>
             <tbody className="divide-y">
-              {staff.map((st) => (
-                <tr key={st.id}>
-                  <td className="p-2.5 font-bold">{st.name}</td>
-                  <td><span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[#0F3A22] font-bold text-[10px]">{st.role}</span></td>
-                  <td>{st.phone || '—'}</td>
-                  <td className="font-mono font-bold">••••{String(st.pin || '').slice(-2)}</td>
-                  <td className="p-2.5 text-right">
-                    <button onClick={async () => { if (supabase) { await supabase.from('ss_staff').delete().eq('id', st.id); onRefresh(); } }} className="text-rose-500">
-                      <Trash2 className="w-4 h-4 inline" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {staff.map((st) => {
+                const isEditing = editingId === st.id && editDraft;
+                if (isEditing && editDraft) {
+                  return (
+                    <tr key={st.id} className="bg-orange-50/50">
+                      <td className="p-2"><input value={editDraft.name} onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })} className="px-2 py-1 border rounded w-full" /></td>
+                      <td className="p-2">
+                        <select value={editDraft.role} onChange={(e) => setEditDraft({ ...editDraft, role: e.target.value as SsRole })} className="px-2 py-1 border rounded bg-white">
+                          {ALL_ROLES.map((r) => <option key={r}>{r}</option>)}
+                        </select>
+                      </td>
+                      <td className="p-2"><input value={editDraft.phone} onChange={(e) => setEditDraft({ ...editDraft, phone: e.target.value })} className="px-2 py-1 border rounded w-28" /></td>
+                      <td className="p-2"><input value={editDraft.email} onChange={(e) => setEditDraft({ ...editDraft, email: e.target.value })} className="px-2 py-1 border rounded w-36" /></td>
+                      <td className="p-2"><input maxLength={6} value={editDraft.pin} onChange={(e) => setEditDraft({ ...editDraft, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })} className="px-2 py-1 border rounded w-20 font-mono" /></td>
+                      <td className="p-2">
+                        <label className="inline-flex items-center gap-1"><input type="checkbox" checked={editDraft.active} onChange={(e) => setEditDraft({ ...editDraft, active: e.target.checked })} /> Active</label>
+                      </td>
+                      <td className="p-2 text-right whitespace-nowrap space-x-1">
+                        <button onClick={saveEdit} className="p-1.5 rounded bg-[#0F3A22] text-white" title="Save"><Check className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => { setEditingId(null); setEditDraft(null); }} className="p-1.5 rounded border" title="Cancel"><X className="w-3.5 h-3.5" /></button>
+                      </td>
+                    </tr>
+                  );
+                }
+                return (
+                  <tr key={st.id}>
+                    <td className="p-2.5 font-bold">{st.name}</td>
+                    <td><span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[#0F3A22] font-bold text-[10px]">{st.role}</span></td>
+                    <td>{st.phone || '—'}</td>
+                    <td className="text-slate-600">{st.email || '—'}</td>
+                    <td className="font-mono font-bold">••••{String(st.pin || '').slice(-2)}</td>
+                    <td><span className={`text-[10px] font-bold ${st.active ? 'text-emerald-700' : 'text-slate-400'}`}>{st.active ? 'Active' : 'Inactive'}</span></td>
+                    <td className="p-2.5 text-right whitespace-nowrap space-x-2">
+                      <button onClick={() => { setEditingId(st.id); setEditDraft({ ...st }); }} className="text-[#0F3A22] hover:text-[#EA580C]" title="Edit Staff">
+                        <Pencil className="w-3.5 h-3.5 inline" />
+                      </button>
+                      <button onClick={async () => { if (supabase) { await supabase.from('ss_staff').delete().eq('id', st.id); onNotify('Staff deleted.'); onRefresh(); } }} className="text-rose-500" title="Delete Staff">
+                        <Trash2 className="w-4 h-4 inline" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -305,7 +480,321 @@ export const StaffRightsView: React.FC<{
   );
 };
 
-/* ---------------- THERMAL PRINTER & INVOICE STUDIO ---------------- */
+/* ---------------- MENU MANAGEMENT + BULK UPLOAD + GEMINI AI RECIPE ---------------- */
+export const MenuWithRecipeView: React.FC<{
+  menu: SsMenuItem[];
+  inventory: SsInventoryItem[];
+  gstRate: number;
+  onRefresh: () => void;
+  onNotify: (m: string) => void;
+}> = ({ menu, inventory, gstRate, onRefresh, onNotify }) => {
+  const [newItem, setNewItem] = useState({ name: '', category: MENU_CATEGORIES[0], diet: 'veg' as SsMenuItem['diet'], price: '' as string | number });
+  const [showBulk, setShowBulk] = useState(false);
+  const [bulkText, setBulkText] = useState('');
+  const [importing, setImporting] = useState(false);
+
+  // Recipe Modal State
+  const [activeDish, setActiveDish] = useState<SsMenuItem | null>(null);
+  const [recipeDraft, setRecipeDraft] = useState<SsRecipeIngredient[]>([]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [savingRecipe, setSavingRecipe] = useState(false);
+
+  const openRecipeModal = (dish: SsMenuItem) => {
+    setActiveDish(dish);
+    setRecipeDraft(Array.isArray(dish.recipe) ? dish.recipe.map((r) => ({ ...r })) : []);
+  };
+
+  const generateWithGemini = async () => {
+    if (!activeDish) return;
+    setAiLoading(true);
+    try {
+      const resp = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'recipe',
+          dish_name: activeDish.name,
+          category: activeDish.category,
+          inventory_items: inventory.map((iv) => iv.name),
+        }),
+      });
+      const json = await resp.json();
+      if (Array.isArray(json.ingredients) && json.ingredients.length > 0) {
+        const mapped: SsRecipeIngredient[] = json.ingredients.map((ing: any) => {
+          const match = inventory.find((iv) => iv.name.toLowerCase().trim() === String(ing.name || '').toLowerCase().trim());
+          return {
+            name: String(ing.name || ''),
+            qty: Number(ing.qty) || 0,
+            unit: String(ing.unit || 'g'),
+            ingredient_id: match?.id,
+          };
+        });
+        setRecipeDraft(mapped);
+        onNotify(`Generated ${mapped.length} ingredients (${json.source === 'gemini_live' ? 'Gemini AI' : 'Smart Kitchen Preset'}). Review & Save!`);
+      }
+    } catch {
+      onNotify('Could not reach AI recipe generator right now.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const saveRecipe = async () => {
+    if (!supabase || !activeDish) return;
+    setSavingRecipe(true);
+    try {
+      const clean = recipeDraft.filter((r) => r.name.trim() && Number(r.qty) > 0);
+      const { error } = await supabase.from('ss_menu_items').update({ recipe: clean }).eq('id', activeDish.id);
+      if (error) {
+        onNotify(`Recipe save failed (run migration 20261231030000): ${error.message}`);
+        return;
+      }
+      onNotify(`Saved recipe (${clean.length} ingredients) for ${activeDish.name}!`);
+      setActiveDish(null);
+      onRefresh();
+    } finally {
+      setSavingRecipe(false);
+    }
+  };
+
+  const handleBulkFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setBulkText(String(reader.result || ''));
+    reader.readAsText(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (!supabase || !bulkText.trim()) return;
+    setImporting(true);
+    try {
+      const rows = parseCsvRows(bulkText);
+      const payload = rows
+        .filter((r, i) => {
+          if (i === 0 && /item|dish|name/i.test(r[0] || '')) return false;
+          return Boolean((r[0] || '').trim());
+        })
+        .map((r) => {
+          const dietRaw = (r[3] || 'veg').toLowerCase();
+          const diet: SsMenuItem['diet'] = dietRaw.includes('non') ? 'non_veg' : dietRaw.includes('egg') ? 'egg' : 'veg';
+          return {
+            name: (r[0] || '').trim(),
+            category: (r[1] || MENU_CATEGORIES[0]).trim() || MENU_CATEGORIES[0],
+            price: Number(r[2]) || 0,
+            diet,
+            gst_rate: gstRate,
+            available: true,
+          };
+        });
+
+      if (payload.length === 0) {
+        onNotify('No valid rows found. Format: Item Name, Category, Price, Diet');
+        return;
+      }
+      const { error } = await supabase.from('ss_menu_items').insert(payload);
+      if (error) {
+        onNotify(`Menu bulk import failed: ${error.message}`);
+        return;
+      }
+      setBulkText('');
+      setShowBulk(false);
+      onNotify(`Bulk uploaded ${payload.length} menu dishes!`);
+      onRefresh();
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 className="text-lg font-extrabold text-[#0F3A22]">Food Menu &amp; AI Recipe Manager</h2>
+          <p className="text-xs text-slate-500">Add recipes with Gemini AI — inventory deducts automatically on every sale!</p>
+        </div>
+        <button onClick={() => setShowBulk((v) => !v)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EA580C] text-white text-xs font-bold">
+          <Upload className="w-3.5 h-3.5" /> Bulk Upload Menu
+        </button>
+      </div>
+
+      {showBulk && (
+        <div className="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 space-y-3 text-xs">
+          <div className="flex justify-between items-center">
+            <strong className="text-[#2B1810]">Bulk Upload Menu (CSV File or Paste Rows)</strong>
+            <button onClick={() => setShowBulk(false)} className="text-slate-500"><X className="w-4 h-4" /></button>
+          </div>
+          <p className="text-[11px] text-slate-600">
+            Columns: <code>Item Name, Category, Price, Diet (veg/non_veg/egg - optional)</code>
+          </p>
+          <input type="file" accept=".csv,.txt" onChange={handleBulkFile} className="text-xs" />
+          <textarea
+            rows={4}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            placeholder={'Item Name, Category, Price, Diet\nPaneer Masala, Main Course (Veg), 240, veg\nChicken Kadhai, Main Course (Non-Veg), 310, non_veg\nGarlic Naan, Breads & Roti, 55, veg'}
+            className="w-full p-3 rounded-xl border bg-white font-mono text-[11px]"
+          />
+          <button disabled={importing || !bulkText.trim()} onClick={handleBulkImport} className="px-4 py-2 rounded-xl bg-[#0F3A22] text-white font-bold disabled:opacity-50">
+            {importing ? 'Importing...' : 'Import Menu Items'}
+          </button>
+        </div>
+      )}
+
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!supabase) return;
+          await supabase.from('ss_menu_items').insert({
+            name: newItem.name.trim(),
+            category: newItem.category,
+            diet: newItem.diet,
+            price: Number(newItem.price) || 0,
+            gst_rate: gstRate,
+            available: true,
+          });
+          setNewItem({ name: '', category: MENU_CATEGORIES[0], diet: 'veg', price: '' });
+          onNotify('Dish added.');
+          onRefresh();
+        }}
+        className="bg-white p-4 rounded-2xl border grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"
+      >
+        <input required value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} placeholder="Dish Name *" className="px-3 py-2 rounded-lg border" />
+        <select value={newItem.category} onChange={(e) => setNewItem({ ...newItem, category: e.target.value })} className="px-3 py-2 rounded-lg border bg-white">{MENU_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={newItem.diet} onChange={(e) => setNewItem({ ...newItem, diet: e.target.value as SsMenuItem['diet'] })} className="px-3 py-2 rounded-lg border bg-white"><option value="veg">Veg</option><option value="non_veg">Non-Veg</option><option value="egg">Egg</option></select>
+        <input type="number" required value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} placeholder="Price ₹ *" className="px-3 py-2 rounded-lg border" />
+        <button type="submit" className="px-4 py-2 rounded-lg bg-[#EA580C] text-white font-bold">+ Add Dish</button>
+      </form>
+
+      <div className="bg-white rounded-2xl border overflow-x-auto">
+        <table className="w-full text-xs text-left">
+          <thead className="border-b bg-slate-50 text-slate-500">
+            <tr><th className="p-3">Dish</th><th>Category</th><th>Type</th><th>Price</th><th>Recipe</th><th className="p-3 text-right">Action</th></tr>
+          </thead>
+          <tbody className="divide-y">
+            {menu.map((m) => {
+              const ingCount = Array.isArray(m.recipe) ? m.recipe.length : 0;
+              return (
+                <tr key={m.id}>
+                  <td className="p-3 font-bold">{m.name}</td>
+                  <td>{m.category}</td>
+                  <td className="uppercase text-[10px] font-bold">{m.diet}</td>
+                  <td className="font-bold">₹{m.price}</td>
+                  <td>
+                    <button onClick={() => openRecipeModal(m)} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border ${ingCount > 0 ? 'bg-emerald-50 border-emerald-200 text-[#0F3A22]' : 'bg-orange-50 border-orange-200 text-[#EA580C]'}`}>
+                      <ChefHat className="w-3 h-3" /> {ingCount > 0 ? `${ingCount} ingredients` : 'Add Recipe / AI'}
+                    </button>
+                  </td>
+                  <td className="p-3 text-right">
+                    <button onClick={async () => { await supabase?.from('ss_menu_items').delete().eq('id', m.id); onRefresh(); }} className="text-rose-500"><Trash2 className="w-4 h-4 inline" /></button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* RECIPE EDITOR MODAL */}
+      {activeDish && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-5 border-b flex justify-between items-center bg-[#FFF8F0]">
+              <div>
+                <h3 className="text-base font-extrabold text-[#0F3A22]">Recipe: {activeDish.name}</h3>
+                <p className="text-[11px] text-slate-500">Per 1 plate/serving — deducts from Inventory on every bill.</p>
+              </div>
+              <button onClick={() => setActiveDish(null)} className="p-1.5 rounded-lg border bg-white"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="p-5 overflow-y-auto flex-1 space-y-4 text-xs">
+              <div className="flex flex-wrap gap-2 justify-between items-center">
+                <button
+                  type="button"
+                  disabled={aiLoading}
+                  onClick={generateWithGemini}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F3A22] hover:bg-[#0a2918] text-white font-bold disabled:opacity-60"
+                >
+                  <Wand2 className="w-3.5 h-3.5" /> {aiLoading ? 'Generating via Gemini AI...' : 'Auto-Generate Recipe (Gemini AI)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecipeDraft((p) => [...p, { name: '', qty: 0, unit: 'g' }])}
+                  className="px-3 py-2 rounded-xl border font-bold"
+                >
+                  + Add Ingredient
+                </button>
+              </div>
+
+              {recipeDraft.length === 0 && (
+                <div className="text-center py-8 text-slate-400 border-2 border-dashed rounded-2xl">
+                  Click <strong>Auto-Generate Recipe (Gemini AI)</strong> to suggest ingredients automatically, or add manually.
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {recipeDraft.map((ing, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border">
+                    <input
+                      value={ing.name}
+                      onChange={(e) => setRecipeDraft((p) => p.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
+                      placeholder="Ingredient (e.g. Paneer)"
+                      className="col-span-4 px-2.5 py-1.5 rounded-lg border bg-white"
+                    />
+                    <select
+                      value={ing.ingredient_id || ''}
+                      onChange={(e) => {
+                        const chosen = inventory.find((iv) => iv.id === e.target.value);
+                        setRecipeDraft((p) =>
+                          p.map((x, i) => (i === idx ? { ...x, ingredient_id: e.target.value || undefined, name: chosen?.name || x.name } : x))
+                        );
+                      }}
+                      className="col-span-3 px-2 py-1.5 rounded-lg border bg-white text-[11px]"
+                    >
+                      <option value="">Auto-match stock</option>
+                      {inventory.map((iv) => <option key={iv.id} value={iv.id}>{iv.name} ({iv.unit})</option>)}
+                    </select>
+                    <input
+                      type="number"
+                      step="any"
+                      value={ing.qty || ''}
+                      onChange={(e) => setRecipeDraft((p) => p.map((x, i) => (i === idx ? { ...x, qty: Number(e.target.value) } : x)))}
+                      placeholder="Qty"
+                      className="col-span-2 px-2 py-1.5 rounded-lg border bg-white"
+                    />
+                    <select
+                      value={ing.unit}
+                      onChange={(e) => setRecipeDraft((p) => p.map((x, i) => (i === idx ? { ...x, unit: e.target.value } : x)))}
+                      className="col-span-2 px-1.5 py-1.5 rounded-lg border bg-white"
+                    >
+                      <option value="g">g</option>
+                      <option value="ml">ml</option>
+                      <option value="kg">kg</option>
+                      <option value="ltr">ltr</option>
+                      <option value="pcs">pcs</option>
+                    </select>
+                    <button onClick={() => setRecipeDraft((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-rose-500 text-center">
+                      <Trash2 className="w-4 h-4 inline" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-4 border-t flex justify-end gap-2 bg-slate-50">
+              <button onClick={() => setActiveDish(null)} className="px-4 py-2 rounded-xl border bg-white text-xs font-bold">Cancel</button>
+              <button disabled={savingRecipe} onClick={saveRecipe} className="px-5 py-2 rounded-xl bg-[#EA580C] text-white text-xs font-bold">
+                {savingRecipe ? 'Saving...' : 'Save Recipe'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ---------------- THERMAL PRINTER & INVOICE STUDIO (with UPI QR + Tech Partner) ---------------- */
 export const PrinterInvoiceStudio: React.FC<{
   settings: SsSettings;
   onSaveSettings: (next: SsSettings) => Promise<void>;
@@ -331,6 +820,8 @@ export const PrinterInvoiceStudio: React.FC<{
     created_at: new Date().toISOString(),
   };
 
+  const previewQr = buildBillQrUrl(sampleOrder.total, sampleOrder.order_number, draft);
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div className="lg:col-span-7 bg-white rounded-2xl border p-6 space-y-4 text-xs">
@@ -339,9 +830,10 @@ export const PrinterInvoiceStudio: React.FC<{
           <div><label className="font-bold block mb-1">Restaurant Name</label><input value={draft.business_name} onChange={(e) => setDraft({ ...draft, business_name: e.target.value })} className="w-full px-3 py-2 rounded-lg border" /></div>
           <div><label className="font-bold block mb-1">Contact Number</label><input value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className="w-full px-3 py-2 rounded-lg border" /></div>
           <div className="sm:col-span-2"><label className="font-bold block mb-1">Address</label><input value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} className="w-full px-3 py-2 rounded-lg border" /></div>
+          <div><label className="font-bold block mb-1">UPI ID (for Bill Amount QR Code)</label><input value={draft.upi_id || ''} onChange={(e) => setDraft({ ...draft, upi_id: e.target.value })} placeholder="e.g. spicestar@okaxis" className="w-full px-3 py-2 rounded-lg border" /></div>
+          <div><label className="font-bold block mb-1">Invoice Header Title</label><input value={draft.invoice_header} onChange={(e) => setDraft({ ...draft, invoice_header: e.target.value })} className="w-full px-3 py-2 rounded-lg border" /></div>
           <div><label className="font-bold block mb-1">GSTIN (optional)</label><input value={draft.gstin} onChange={(e) => setDraft({ ...draft, gstin: e.target.value })} className="w-full px-3 py-2 rounded-lg border" /></div>
           <div><label className="font-bold block mb-1">FSSAI License No (optional)</label><input value={draft.fssai} onChange={(e) => setDraft({ ...draft, fssai: e.target.value })} className="w-full px-3 py-2 rounded-lg border" /></div>
-          <div><label className="font-bold block mb-1">Invoice Header Title</label><input value={draft.invoice_header} onChange={(e) => setDraft({ ...draft, invoice_header: e.target.value })} className="w-full px-3 py-2 rounded-lg border" /></div>
           <div><label className="font-bold block mb-1">Paper Size (Thermal / A4)</label>
             <select value={draft.paper_size} onChange={(e) => setDraft({ ...draft, paper_size: e.target.value as SsSettings['paper_size'] })} className="w-full px-3 py-2 rounded-lg border bg-white">
               <option value="58mm">58mm (Mini Thermal)</option>
@@ -378,25 +870,55 @@ export const PrinterInvoiceStudio: React.FC<{
           <div className="flex justify-between"><span>Butter Naan ×4</span><span>₹180</span></div>
           <div className="border-t border-dashed pt-1 flex justify-between"><span>GST ({draft.gst_rate}%)</span><span>₹{sampleOrder.gst_amount}</span></div>
           <div className="flex justify-between font-extrabold text-xs"><span>TOTAL</span><span>₹{sampleOrder.total}</span></div>
+          <div className="border-t border-dashed pt-2 text-center space-y-1">
+            <img src={previewQr} alt="Bill QR" className="w-24 h-24 mx-auto border p-0.5" />
+            <div className="text-[9px] font-bold">{draft.upi_id ? `Scan to Pay ₹${sampleOrder.total}` : `Bill QR · ₹${sampleOrder.total}`}</div>
+          </div>
           <div className="border-t border-dashed pt-2 text-center text-[10px]">{draft.invoice_footer}</div>
-          <div className="text-center text-[9px] text-slate-500 pt-0.5">Powered by: Aadvik Solutions</div>
+          <div className="text-center text-[9px] text-slate-500 pt-0.5">Tech Partner: Aadvik Solutions</div>
         </div>
       </div>
     </div>
   );
 };
 
-/* ---------------- PROFESSIONAL REPORTS VIEW ---------------- */
+/* ---------------- MULTI-CATEGORY REPORTS WITH DATE / RANGE / MONTH FILTERS ---------------- */
+type ReportCategory = 'overview' | 'sales' | 'expenses' | 'inventory' | 'items';
+type DateFilterMode = 'all' | 'today' | 'date' | 'range' | 'month';
+
 export const ReportsView: React.FC<{
   orders: SsOrder[];
   expenses: SsExpense[];
+  inventory: SsInventoryItem[];
   settings: SsSettings;
-}> = ({ orders, expenses, settings }) => {
-  const paidOrders = orders.filter((o) => o.payment_status === 'paid');
+}> = ({ orders, expenses, inventory, settings }) => {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [cat, setCat] = useState<ReportCategory>('overview');
+  const [filterMode, setFilterMode] = useState<DateFilterMode>('all');
+  const [exactDate, setExactDate] = useState(todayIso);
+  const [fromDate, setFromDate] = useState(todayIso);
+  const [toDate, setToDate] = useState(todayIso);
+  const [monthVal, setMonthVal] = useState(todayIso.slice(0, 7));
+
+  const matchesDate = (dateStr: string) => {
+    const d = (dateStr || '').slice(0, 10);
+    if (filterMode === 'all') return true;
+    if (filterMode === 'today') return d === todayIso;
+    if (filterMode === 'date') return d === exactDate;
+    if (filterMode === 'range') return d >= fromDate && d <= toDate;
+    if (filterMode === 'month') return d.slice(0, 7) === monthVal;
+    return true;
+  };
+
+  const filteredOrders = useMemo(() => orders.filter((o) => matchesDate(o.created_at)), [orders, filterMode, exactDate, fromDate, toDate, monthVal]);
+  const filteredExpenses = useMemo(() => expenses.filter((e) => matchesDate(e.expense_date)), [expenses, filterMode, exactDate, fromDate, toDate, monthVal]);
+
+  const paidOrders = filteredOrders.filter((o) => o.payment_status === 'paid');
   const totalSales = paidOrders.reduce((s, o) => s + Number(o.total), 0);
   const totalGst = paidOrders.reduce((s, o) => s + Number(o.gst_amount), 0);
-  const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount), 0);
+  const totalExpenses = filteredExpenses.reduce((s, e) => s + Number(e.amount), 0);
   const netProfit = totalSales - totalExpenses;
+  const totalInventoryValue = inventory.reduce((s, i) => s + Number(i.stock || 0) * Number(i.unit_cost || 0), 0);
 
   const byType = (Object.keys(ORDER_TYPE_LABELS) as SsOrder['order_type'][]).map((ot) => ({
     label: ORDER_TYPE_LABELS[ot],
@@ -404,65 +926,218 @@ export const ReportsView: React.FC<{
     amount: paidOrders.filter((o) => o.order_type === ot).reduce((s, o) => s + Number(o.total), 0),
   }));
 
+  const expenseByCategory = useMemo(() => {
+    const map = new Map<string, number>();
+    filteredExpenses.forEach((e) => map.set(e.category, (map.get(e.category) || 0) + Number(e.amount || 0)));
+    return Array.from(map.entries()).map(([category, amount]) => ({ category, amount }));
+  }, [filteredExpenses]);
+
+  const itemSales = useMemo(() => {
+    const map = new Map<string, { name: string; qty: number; revenue: number }>();
+    paidOrders.forEach((o) => {
+      (o.items || []).forEach((it) => {
+        const prev = map.get(it.name) || { name: it.name, qty: 0, revenue: 0 };
+        prev.qty += Number(it.qty || 0);
+        prev.revenue += Number(it.qty || 0) * Number(it.price || 0);
+        map.set(it.name, prev);
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => b.revenue - a.revenue);
+  }, [paidOrders]);
+
+  const filterLabel =
+    filterMode === 'all' ? 'All Time'
+      : filterMode === 'today' ? `Today (${todayIso})`
+      : filterMode === 'date' ? exactDate
+      : filterMode === 'range' ? `${fromDate} to ${toDate}`
+      : `Month ${monthVal}`;
+
   const exportCsv = () => {
-    const hdr = 'Order,Type,Guest,Phone,Subtotal,Discount,GST,Total,Status,Mode,Date\n';
-    const body = orders.map((o) =>
-      [o.order_number, ORDER_TYPE_LABELS[o.order_type], `"${o.customer_name}"`, o.customer_phone, o.subtotal, o.discount, o.gst_amount, o.total, o.payment_status, o.payment_mode, new Date(o.created_at).toLocaleString('en-IN')].join(',')
-    ).join('\n');
+    let csv = '';
+    if (cat === 'expenses') {
+      csv = 'Date,Category,Title,Mode,Amount\n' + filteredExpenses.map((e) => [e.expense_date, e.category, `"${e.title}"`, e.payment_mode, e.amount].join(',')).join('\n');
+    } else if (cat === 'inventory') {
+      csv = 'Item,Category,Qty,Unit,Rate,TotalValue\n' + inventory.map((i) => [`"${i.name}"`, i.category, i.stock, i.unit, i.unit_cost, (Number(i.stock) * Number(i.unit_cost)).toFixed(2)].join(',')).join('\n');
+    } else if (cat === 'items') {
+      csv = 'Dish,QtySold,Revenue\n' + itemSales.map((x) => [`"${x.name}"`, x.qty, x.revenue.toFixed(2)].join(',')).join('\n');
+    } else {
+      csv = 'Order,Type,Guest,Phone,Subtotal,Discount,GST,Total,Status,Mode,Date\n' +
+        filteredOrders.map((o) =>
+          [o.order_number, ORDER_TYPE_LABELS[o.order_type], `"${o.customer_name}"`, o.customer_phone, o.subtotal, o.discount, o.gst_amount, o.total, o.payment_status, o.payment_mode, new Date(o.created_at).toLocaleString('en-IN')].join(',')
+        ).join('\n');
+    }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([hdr + body], { type: 'text/csv;charset=utf-8;' }));
-    a.download = `spice-star-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = `spice-star-${cat}-${filterMode}.csv`;
     a.click();
   };
 
   const shareWhatsApp = () => {
     const txt =
-      `*${settings.business_name} — Sales Report*\n` +
+      `*${settings.business_name} — ${cat.toUpperCase()} Report (${filterLabel})*\n` +
       `Total Paid Sales: ₹${totalSales.toLocaleString('en-IN')}\n` +
       `Total Expenses: ₹${totalExpenses.toLocaleString('en-IN')}\n` +
       `Net Profit: ₹${netProfit.toLocaleString('en-IN')}\n` +
       `GST Collected: ₹${totalGst.toFixed(2)}\n` +
-      `Orders: ${orders.length} (${paidOrders.length} Paid)`;
+      `Inventory Value: ₹${totalInventoryValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}\n` +
+      `Orders: ${filteredOrders.length} (${paidOrders.length} Paid)`;
     window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap justify-between items-center gap-2">
-        <h2 className="text-lg font-extrabold text-[#0F3A22]">Sales, Profit &amp; Loss Report</h2>
+        <div>
+          <h2 className="text-lg font-extrabold text-[#0F3A22]">Reports &amp; Analytics</h2>
+          <p className="text-xs text-slate-500">Showing: <strong>{filterLabel}</strong></p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={exportCsv} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F3A22] text-white text-xs font-bold"><Download className="w-3.5 h-3.5" /> Save CSV</button>
-          <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white text-xs font-bold"><Printer className="w-3.5 h-3.5" /> Print Report</button>
-          <button onClick={shareWhatsApp} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold"><Share2 className="w-3.5 h-3.5" /><MessageSquare className="w-3.5 h-3.5" /> Share WhatsApp</button>
+          <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white text-xs font-bold"><Printer className="w-3.5 h-3.5" /> Print</button>
+          <button onClick={shareWhatsApp} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold"><Share2 className="w-3.5 h-3.5" /><MessageSquare className="w-3.5 h-3.5" /> WhatsApp</button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Filter Bar */}
+      <div className="bg-white rounded-2xl border p-3.5 flex flex-wrap gap-2 items-center text-xs">
+        <span className="font-bold text-slate-600 mr-1">Filter:</span>
+        {([['all', 'All Time'], ['today', 'Today'], ['date', 'By Date'], ['range', 'Date Range'], ['month', 'By Month']] as [DateFilterMode, string][]).map(([m, label]) => (
+          <button key={m} onClick={() => setFilterMode(m)} className={`px-3 py-1.5 rounded-lg font-bold border ${filterMode === m ? 'bg-[#0F3A22] text-white border-[#0F3A22]' : 'bg-slate-50 border-slate-200'}`}>
+            {label}
+          </button>
+        ))}
+        {filterMode === 'date' && <input type="date" value={exactDate} onChange={(e) => setExactDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />}
+        {filterMode === 'range' && (
+          <div className="flex items-center gap-1.5">
+            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />
+            <span>to</span>
+            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />
+          </div>
+        )}
+        {filterMode === 'month' && <input type="month" value={monthVal} onChange={(e) => setMonthVal(e.target.value)} className="px-2.5 py-1.5 rounded-lg border" />}
+      </div>
+
+      {/* Category Tabs */}
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        {([
+          ['overview', 'Overview & P&L'],
+          ['sales', 'Sales Report'],
+          ['expenses', 'Expenses Report'],
+          ['inventory', 'Inventory Valuation'],
+          ['items', 'Menu Item Sales'],
+        ] as [ReportCategory, string][]).map(([id, label]) => (
+          <button key={id} onClick={() => setCat(id)} className={`px-3.5 py-2 rounded-xl font-bold border ${cat === id ? 'bg-[#EA580C] text-white border-[#EA580C]' : 'bg-white border-slate-200 text-slate-700'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           ['Total Paid Sales', `₹${totalSales.toLocaleString('en-IN')}`, 'text-[#0F3A22]'],
           ['Total Expenses', `₹${totalExpenses.toLocaleString('en-IN')}`, 'text-rose-700'],
           ['Net Profit', `₹${netProfit.toLocaleString('en-IN')}`, netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'],
           ['GST Collected', `₹${totalGst.toFixed(2)}`, 'text-[#EA580C]'],
+          ['Inventory Value', `₹${totalInventoryValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, 'text-[#0F3A22]'],
         ].map(([label, val, cls]) => (
-          <div key={String(label)} className="bg-white p-5 rounded-2xl border shadow-sm">
-            <div className="text-xs text-slate-500">{label}</div>
-            <div className={`text-2xl font-extrabold mt-1 ${cls}`}>{val}</div>
+          <div key={String(label)} className="bg-white p-4 rounded-2xl border shadow-sm">
+            <div className="text-[11px] text-slate-500">{label}</div>
+            <div className={`text-xl font-extrabold mt-1 ${cls}`}>{val}</div>
           </div>
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border p-5">
-        <h3 className="text-sm font-extrabold text-slate-900 mb-3">Sales by Order Channel (Dine-in / Swiggy / Zomato / Delivery)</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-          {byType.map((b) => (
-            <div key={b.label} className="p-3.5 rounded-xl bg-slate-50 border">
-              <div className="font-bold text-slate-700">{b.label}</div>
-              <div className="text-lg font-extrabold text-[#0F3A22] mt-1">₹{b.amount.toLocaleString('en-IN')}</div>
-              <div className="text-[10px] text-slate-500">{b.count} paid orders</div>
-            </div>
-          ))}
+      {cat === 'overview' && (
+        <div className="bg-white rounded-2xl border p-5 space-y-3">
+          <h3 className="text-sm font-extrabold text-slate-900">Sales by Order Channel ({filterLabel})</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            {byType.map((b) => (
+              <div key={b.label} className="p-3.5 rounded-xl bg-slate-50 border">
+                <div className="font-bold text-slate-700">{b.label}</div>
+                <div className="text-lg font-extrabold text-[#0F3A22] mt-1">₹{b.amount.toLocaleString('en-IN')}</div>
+                <div className="text-[10px] text-slate-500">{b.count} paid orders</div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+
+      {cat === 'sales' && (
+        <div className="bg-white rounded-2xl border overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Bill #</th><th>Date</th><th>Channel</th><th>Guest</th><th>GST</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody className="divide-y">
+              {filteredOrders.map((o) => (
+                <tr key={o.id}>
+                  <td className="p-3 font-mono font-bold">{o.order_number}</td>
+                  <td>{new Date(o.created_at).toLocaleDateString('en-IN')}</td>
+                  <td>{ORDER_TYPE_LABELS[o.order_type]}</td>
+                  <td>{o.customer_name}</td>
+                  <td>₹{Number(o.gst_amount).toFixed(2)}</td>
+                  <td className="font-bold">₹{Number(o.total).toFixed(2)}</td>
+                  <td>{o.payment_status === 'paid' ? `Paid (${o.payment_mode})` : 'Unpaid'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {cat === 'expenses' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            {expenseByCategory.map((e) => (
+              <div key={e.category} className="bg-white rounded-xl border p-3.5">
+                <div className="text-slate-500 font-semibold">{e.category}</div>
+                <div className="text-lg font-extrabold text-rose-700 mt-1">₹{e.amount.toLocaleString('en-IN')}</div>
+              </div>
+            ))}
+          </div>
+          <div className="bg-white rounded-2xl border overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Date</th><th>Category</th><th>Title</th><th>Mode</th><th>Amount</th></tr></thead>
+              <tbody className="divide-y">
+                {filteredExpenses.map((e) => (
+                  <tr key={e.id}><td className="p-3">{e.expense_date}</td><td>{e.category}</td><td className="font-bold">{e.title}</td><td>{e.payment_mode}</td><td className="font-bold text-rose-700">₹{Number(e.amount).toLocaleString('en-IN')}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {cat === 'inventory' && (
+        <div className="bg-white rounded-2xl border overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Item</th><th>Category</th><th>Qty</th><th>Rate</th><th>Total Value</th></tr></thead>
+            <tbody className="divide-y">
+              {inventory.map((i) => (
+                <tr key={i.id}>
+                  <td className="p-3 font-bold">{i.name}</td>
+                  <td>{i.category}</td>
+                  <td className="font-mono">{i.stock} {i.unit}</td>
+                  <td className="font-mono">₹{Number(i.unit_cost).toLocaleString('en-IN')}</td>
+                  <td className="font-mono font-bold text-[#0F3A22]">₹{(Number(i.stock) * Number(i.unit_cost)).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {cat === 'items' && (
+        <div className="bg-white rounded-2xl border overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="border-b bg-slate-50 text-slate-500"><tr><th className="p-3">Dish Name</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
+            <tbody className="divide-y">
+              {itemSales.map((it) => (
+                <tr key={it.name}><td className="p-3 font-bold">{it.name}</td><td className="font-mono font-bold">{it.qty}</td><td className="font-bold text-[#0F3A22]">₹{it.revenue.toLocaleString('en-IN')}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

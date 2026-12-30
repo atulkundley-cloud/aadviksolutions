@@ -58,6 +58,13 @@ export interface SsTable {
   status: 'available' | 'occupied' | 'reserved' | 'billed';
 }
 
+export interface SsRecipeIngredient {
+  name: string;
+  qty: number;
+  unit: string; // 'g' | 'ml' | 'kg' | 'ltr' | 'pcs'
+  ingredient_id?: string;
+}
+
 export interface SsMenuItem {
   id: string;
   name: string;
@@ -66,6 +73,7 @@ export interface SsMenuItem {
   price: number;
   gst_rate: number;
   available: boolean;
+  recipe?: SsRecipeIngredient[];
 }
 
 export interface SsOrderItem {
@@ -162,6 +170,7 @@ export interface SsSettings {
   show_logo_on_bill: boolean;
   invoice_header: string;
   invoice_footer: string;
+  upi_id?: string;
   role_permissions: Record<SsRole, SsModule[]>;
   lock_minutes: number;
 }
@@ -181,6 +190,7 @@ export const DEFAULT_SETTINGS: SsSettings = {
   show_logo_on_bill: true,
   invoice_header: 'TAX INVOICE',
   invoice_footer: 'Thank you for visiting! Good Food & Great Memories.',
+  upi_id: '',
   role_permissions: DEFAULT_ROLE_PERMISSIONS,
   lock_minutes: 10,
 };
@@ -213,6 +223,7 @@ export const EXPENSE_CATEGORIES = [
   'Swiggy / Zomato Commission',
   'Packaging & Supplies',
   'Maintenance & Misc',
+  'Other',
 ];
 
 export const STARTER_TABLES: Omit<SsTable, 'id'>[] = [
@@ -257,6 +268,19 @@ export function computeBill(items: SsOrderItem[], discount = 0, gstEnabled = tru
   return { subtotal, discount: safeDiscount, gst_amount, total };
 }
 
+export function buildBillQrUrl(
+  amount: number,
+  orderNumber: string,
+  settings: Pick<SsSettings, 'business_name' | 'upi_id'>
+) {
+  const amt = Number(amount || 0).toFixed(2);
+  const upi = (settings.upi_id || '').trim();
+  const payload = upi
+    ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(settings.business_name)}&am=${amt}&cu=INR&tn=${encodeURIComponent(orderNumber)}`
+    : `BILL:${orderNumber} | ${settings.business_name} | Amount: Rs.${amt}`;
+  return `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=${encodeURIComponent(payload)}`;
+}
+
 /**
  * Generates clean thermal (58mm / 80mm) or A4 print HTML and launches direct print dialog!
  */
@@ -271,6 +295,7 @@ export function openDirectPrintWindow(
   const wMm = settings.paper_size === '58mm' ? '54mm' : settings.paper_size === '80mm' ? '74mm' : '190mm';
   const fontSize = settings.paper_size === '58mm' ? '10px' : settings.paper_size === '80mm' ? '12px' : '13px';
   const halfGst = Number((Number(order.gst_amount) / 2).toFixed(2));
+  const qrUrl = kind === 'invoice' ? buildBillQrUrl(Number(order.total), order.order_number, settings) : '';
   const logoHtml =
     kind === 'invoice' && settings.show_logo_on_bill
       ? `<img src="${window.location.origin}${SPICE_STAR.logoUrl}" style="width:52px;height:52px;border-radius:999px;object-fit:contain;margin:0 auto 4px;display:block" />`
@@ -326,8 +351,13 @@ export function openDirectPrintWindow(
        </table>
        <div style="margin-top:4px;font-size:0.88em"><strong>Payment:</strong> ${order.payment_status === 'paid' ? `PAID (${order.payment_mode || 'Cash/UPI'})` : 'UNPAID'}</div>
        <div class="hr"></div>
+       <div class="center" style="margin:6px 0">
+         <img src="${qrUrl}" alt="Bill QR" style="width:110px;height:110px;margin:0 auto;display:block;border:1px solid #ddd;padding:2px" />
+         <div style="font-size:0.78em;font-weight:700;margin-top:2px">${settings.upi_id ? `Scan to Pay ₹${Number(order.total).toFixed(2)}` : `Bill QR · ₹${Number(order.total).toFixed(2)}`}</div>
+       </div>
+       <div class="hr"></div>
        <div class="center" style="font-size:0.88em">${settings.invoice_footer}</div>
-       <div class="center" style="font-size:0.72em;margin-top:4px;opacity:0.7">Powered by: Aadvik Solutions</div>`
+       <div class="center" style="font-size:0.72em;margin-top:4px;opacity:0.7">Tech Partner: Aadvik Solutions</div>`
     : `<div class="hr"></div><div class="center" style="font-weight:700">--- END OF KOT ---</div>`}
   <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 350); };</script>
 </body></html>`;
@@ -338,6 +368,91 @@ export function openDirectPrintWindow(
     win.document.write(html);
     win.document.close();
   }
+}
+
+/**
+ * Converts recipe ingredient quantity into the matching inventory item's unit.
+ */
+function convertQtyToUnit(qty: number, fromUnit: string, toUnit: string): number {
+  const f = (fromUnit || '').toLowerCase().trim();
+  const t = (toUnit || '').toLowerCase().trim();
+  if (f === t) return qty;
+  if (f === 'g' && t === 'kg') return qty / 1000;
+  if (f === 'kg' && t === 'g') return qty * 1000;
+  if (f === 'ml' && (t === 'ltr' || t === 'l')) return qty / 1000;
+  if ((f === 'ltr' || f === 'l') && t === 'ml') return qty * 1000;
+  return qty;
+}
+
+/**
+ * Deducts real-time inventory stock based on saved menu item recipes for sold quantities.
+ * Returns number of inventory items updated.
+ */
+export async function deductInventoryForOrder(
+  soldDeltas: { menu_id: string; qty: number }[],
+  menuItems: SsMenuItem[],
+  inventoryItems: SsInventoryItem[]
+): Promise<number> {
+  if (!supabase || soldDeltas.length === 0 || inventoryItems.length === 0) return 0;
+
+  const usageByInvId = new Map<string, number>();
+
+  for (const line of soldDeltas) {
+    if (!line.qty || line.qty <= 0) continue;
+    const dish = menuItems.find((m) => m.id === line.menu_id);
+    const recipe = Array.isArray(dish?.recipe) ? dish!.recipe : [];
+    for (const ing of recipe) {
+      const target =
+        (ing.ingredient_id ? inventoryItems.find((iv) => iv.id === ing.ingredient_id) : undefined) ||
+        inventoryItems.find((iv) => iv.name.toLowerCase().trim() === (ing.name || '').toLowerCase().trim());
+      if (!target) continue;
+      const deducted = convertQtyToUnit(Number(ing.qty) * line.qty, ing.unit, target.unit);
+      if (deducted > 0) {
+        usageByInvId.set(target.id, (usageByInvId.get(target.id) || 0) + deducted);
+      }
+    }
+  }
+
+  let updated = 0;
+  for (const [invId, usedQty] of usageByInvId.entries()) {
+    const item = inventoryItems.find((iv) => iv.id === invId);
+    if (!item) continue;
+    const nextStock = Math.max(0, Number((Number(item.stock) - usedQty).toFixed(3)));
+    const { error } = await supabase
+      .from('ss_inventory')
+      .update({ stock: nextStock, updated_at: new Date().toISOString() })
+      .eq('id', invId);
+    if (!error) updated += 1;
+  }
+  return updated;
+}
+
+/**
+ * Simple CSV/text row parser supporting commas and quoted cells.
+ */
+export function parseCsvRows(rawText: string): string[][] {
+  return rawText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const cells: string[] = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          cells.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      cells.push(cur.trim());
+      return cells;
+    });
 }
 
 export async function loadAllSpiceStarData() {
