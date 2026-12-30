@@ -152,8 +152,8 @@ export const App: React.FC = () => {
               <Route path="/whatsapp-app" element={<WhatsAppStandaloneApp />} />
 
               {/* Private Spice Star Family Dhaba Restaurant ERP (hidden from public site & robots.txt) */}
-              <Route path="/restaurant" element={<SpiceStarApp />} />
-              <Route path="/restaurant/*" element={<SpiceStarApp />} />
+              <Route path="/spicestar" element={<SpiceStarApp />} />
+              <Route path="/spicestar/*" element={<SpiceStarApp />} />
 
               {/* Single Unified Super Admin Login */}
               <Route path="/admin/login" element={<AdminLoginPage />} />
