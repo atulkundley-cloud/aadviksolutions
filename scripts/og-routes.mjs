@@ -7,7 +7,7 @@ export const BUSINESS_INFO = {
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
   email: 'aadviksolutionsraipur@gmail.com',
-  telephone: '+91-75664-45566',
+  telephone: '+91-75662-45566',
   whatsappTelephone: '+91-75662-45566',
   streetAddress: 'Professor Colony, Patel Para',
   addressLocality: 'Raipur',

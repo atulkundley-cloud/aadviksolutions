@@ -48,7 +48,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'General',
     question: 'How can I start a project with you?',
     answer:
-      'Just call or WhatsApp us on +91 75664 45566, email aadviksolutionsraipur@gmail.com, or send your details through our Contact page. We will talk about your goal, explain the best option simply, and share a clear plan.',
+      'Just call or WhatsApp us on +91 75662 45566, email aadviksolutionsraipur@gmail.com, or send your details through our Contact page. We will talk about your goal, explain the best option simply, and share a clear plan.',
   },
   {
     id: 'gen-4',

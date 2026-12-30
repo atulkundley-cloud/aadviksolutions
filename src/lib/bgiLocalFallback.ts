@@ -112,7 +112,7 @@ function readStore() {
   return {
     users: [
       { id: 'usr-consultant', email: 'consultant@aadvik.solutions', password: 'Consultant@123', full_name: 'Rohan Mehta (Lead Consultant)', phone: '+91 98261 00112', role: 'consultant', is_demo: 0 },
-      { id: 'usr-admin', email: 'admin@aadvik.solutions', password: 'Admin@123', full_name: 'Aadvik Admin', phone: '+91 75664 45566', role: 'admin', is_demo: 0 },
+      { id: 'usr-admin', email: 'admin@aadvik.solutions', password: 'Admin@123', full_name: 'Aadvik Admin', phone: '+91 75662 45566', role: 'admin', is_demo: 0 },
     ],
     profiles: {},
     submissions: [],

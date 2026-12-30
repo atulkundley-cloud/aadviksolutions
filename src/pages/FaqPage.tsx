@@ -152,7 +152,7 @@ export const FaqPage: React.FC = () => {
           </div>
           <div className="flex flex-wrap gap-3">
             <Button
-              href="https://wa.me/917566445566?text=Hello%20Aadvik%20Solutions,%20I%20have%20a%20question%20about%20your%20services."
+              href="https://wa.me/917566245566?text=Hello%20Aadvik%20Solutions,%20I%20have%20a%20question%20about%20your%20services."
               target="_blank"
               rel="noopener noreferrer"
               variant="primary"

@@ -285,7 +285,7 @@ export const GBP_OPTIMIZATION_CHECKLIST: GbpChecklistItem[] = [
     id: 'gbp-2',
     section: 'Business Name & NAP',
     item: 'Exact Consistent NAP',
-    guidance: 'Name: Aadvik Solutions | Address: Professor Colony, Patel Para, Raipur, Chhattisgarh 492001 | Phone: +91 75664 45566 (must match website footer and LocalBusiness schema exactly).',
+    guidance: 'Name: Aadvik Solutions | Address: Professor Colony, Patel Para, Raipur, Chhattisgarh 492001 | Phone: +91 75662 45566 (must match website footer and LocalBusiness schema exactly).',
   },
   {
     id: 'gbp-3',

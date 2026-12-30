@@ -474,7 +474,7 @@ export const WhatsAppDemoPage: React.FC = () => {
                     <div className="space-y-2 text-xs">
                       <div className="flex justify-between"><span className="text-slate-500">Connection</span><span className="font-bold text-emerald-700">Connected (Demo)</span></div>
                       <div className="flex justify-between"><span className="text-slate-500">Quality Rating</span><span className="font-bold text-emerald-700">HIGH (Green)</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Number</span><span className="font-semibold text-slate-800">+91 75664 45566</span></div>
+                      <div className="flex justify-between"><span className="text-slate-500">Number</span><span className="font-semibold text-slate-800">+91 75662 45566</span></div>
                       <div className="flex justify-between"><span className="text-slate-500">Templates</span><span className="font-semibold text-slate-800">{templates.filter(t => t.status === 'APPROVED').length} Approved</span></div>
                     </div>
                   </div>
