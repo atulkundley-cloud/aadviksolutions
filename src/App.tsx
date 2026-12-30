@@ -20,6 +20,7 @@ const PortfolioPage = lazy(() => import('./pages/PortfolioPage').then((m) => ({ 
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage })));
 const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage').then((m) => ({ default: m.BlogPostPage })));
+const FaqPage = lazy(() => import('./pages/FaqPage').then((m) => ({ default: m.FaqPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
@@ -146,6 +147,7 @@ export const App: React.FC = () => {
                 <Route path="/portfolio/:slug" element={<PublicLayout><ProjectDetailPage /></PublicLayout>} />
                 <Route path="/blog" element={<PublicLayout><BlogPage /></PublicLayout>} />
                 <Route path="/blog/:slug" element={<PublicLayout><BlogPostPage /></PublicLayout>} />
+                <Route path="/faq" element={<PublicLayout><FaqPage /></PublicLayout>} />
                 <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
                 <Route path="/privacy-policy" element={<PublicLayout><LegalPage type="privacy" /></PublicLayout>} />
                 <Route path="/terms-of-service" element={<PublicLayout><LegalPage type="terms" /></PublicLayout>} />

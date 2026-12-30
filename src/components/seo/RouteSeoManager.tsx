@@ -102,6 +102,12 @@ const ROUTE_META_MAP: Record<string, RouteMeta> = {
       'Connect with Aadvik Solutions for website development, WhatsApp automation, branding, performance marketing, custom software, or business consulting.',
     image: '/og/contact.png',
   },
+  '/faq': {
+    title: 'Frequently Asked Questions (FAQ) | Aadvik Solutions',
+    description:
+      'Easy, clear answers about all Aadvik Solutions services — website development, e-commerce, WhatsApp Business API, SEO, digital marketing, branding, custom software, events, printing, and consulting.',
+    image: '/og/aadvik-default.png',
+  },
   '/privacy-policy': {
     title: 'Privacy Policy | Aadvik Solutions',
     description:

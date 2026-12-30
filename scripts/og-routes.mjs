@@ -232,6 +232,21 @@ export const OG_ROUTES = [
     breadcrumb: 'Contact',
   },
   {
+    path: '/faq',
+    canonicalPath: '/faq',
+    indexable: true,
+    priority: '0.85',
+    changefreq: 'monthly',
+    title: 'Frequently Asked Questions (FAQ) | Aadvik Solutions',
+    description:
+      'Easy, clear answers about all Aadvik Solutions services — website development, e-commerce, WhatsApp Business API, SEO, digital marketing, branding, custom software, events, printing, and consulting.',
+    keywords:
+      'Aadvik Solutions FAQ, website development FAQ Raipur, WhatsApp Business API FAQ India, digital marketing SEO questions Raipur',
+    image: '/og/aadvik-default.png',
+    imageAlt: 'Aadvik Solutions Frequently Asked Questions',
+    breadcrumb: 'FAQ',
+  },
+  {
     path: '/privacy-policy',
     canonicalPath: '/privacy-policy',
     indexable: true,
