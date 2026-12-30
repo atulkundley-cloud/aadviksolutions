@@ -58,7 +58,7 @@ export const Navbar: React.FC = () => {
           <img
             src={settings.logo_url || '/logo.png'}
             alt={settings.company_name}
-            className="h-9 sm:h-10 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
+            className="h-11 sm:h-14 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
             onError={(e) => {
               (e.target as HTMLImageElement).src = '/logo.png';
             }}
