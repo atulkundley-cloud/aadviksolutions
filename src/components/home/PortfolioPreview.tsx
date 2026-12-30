@@ -119,20 +119,20 @@ export const PortfolioPreview: React.FC = () => {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       aria-label="Selected Works portfolio showcase"
-      className="relative py-20 sm:py-24 bg-[#FAFAFA] border-t border-b border-slate-200/80 overflow-x-clip focus:outline-none"
+      className="relative py-12 sm:py-16 bg-[#FAFAFA] border-t border-b border-slate-200/80 overflow-x-clip focus:outline-none"
     >
       {/* Compact Editorial Header */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div
           ref={headerRef}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14"
+          className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-8"
         >
           <div className="max-w-xl">
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
               animate={isHeaderInView ? { opacity: 1, y: 0 } : undefined}
               transition={{ duration: 0.45 }}
-              className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500 mb-2.5"
+              className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500 mb-1.5"
             >
               Selected Works
             </motion.div>
@@ -141,7 +141,7 @@ export const PortfolioPreview: React.FC = () => {
               initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
               animate={isHeaderInView ? { opacity: 1, y: 0 } : undefined}
               transition={{ duration: 0.58, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-              className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-slate-900 leading-[1.08]"
+              className="font-display text-2xl sm:text-3xl lg:text-[38px] font-extrabold tracking-tight text-slate-900 leading-[1.08]"
             >
               Ideas Into <span className="text-[#FF6B00]">Experiences.</span>
             </motion.h2>
@@ -151,14 +151,14 @@ export const PortfolioPreview: React.FC = () => {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
             animate={isHeaderInView ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.55, delay: 0.12 }}
-            className="max-w-sm space-y-4"
+            className="max-w-sm space-y-2.5"
           >
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Explore a selection of brands we&apos;ve partnered with, experiences we&apos;ve created, and digital solutions we&apos;ve brought to life.
             </p>
 
             {/* Navigation Controls & Project Counter */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -166,7 +166,7 @@ export const PortfolioPreview: React.FC = () => {
                   prev();
                 }}
                 aria-label="Previous project"
-                className="w-10 h-10 rounded-full border border-slate-300 bg-white text-slate-800 hover:border-[#FF6B00] hover:bg-[#FF6B00] hover:text-white transition-colors duration-250 flex items-center justify-center"
+                className="w-9 h-9 rounded-full border border-slate-300 bg-white text-slate-800 hover:border-[#FF6B00] hover:bg-[#FF6B00] hover:text-white transition-colors duration-250 flex items-center justify-center"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
@@ -177,7 +177,7 @@ export const PortfolioPreview: React.FC = () => {
                   next();
                 }}
                 aria-label="Next project"
-                className="w-10 h-10 rounded-full border border-slate-300 bg-white text-slate-800 hover:border-[#FF6B00] hover:bg-[#FF6B00] hover:text-white transition-colors duration-250 flex items-center justify-center"
+                className="w-9 h-9 rounded-full border border-slate-300 bg-white text-slate-800 hover:border-[#FF6B00] hover:bg-[#FF6B00] hover:text-white transition-colors duration-250 flex items-center justify-center"
               >
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -230,7 +230,7 @@ export const PortfolioPreview: React.FC = () => {
                 prev();
               }}
               aria-label={`View previous project: ${prevProject.title}`}
-              className="hidden md:block absolute left-0 xl:left-4 top-1/2 -translate-y-1/2 w-[18%] lg:w-[22%] max-w-[260px] h-[300px] lg:h-[360px] rounded-[16px] overflow-hidden border border-slate-200/70 bg-slate-100 opacity-35 hover:opacity-60 transition-all duration-500 -translate-x-1/3 lg:-translate-x-1/4 z-0 group focus:outline-none"
+              className="hidden md:block absolute left-0 xl:left-4 top-1/2 -translate-y-1/2 w-[16%] lg:w-[20%] max-w-[220px] h-[220px] lg:h-[260px] rounded-[14px] overflow-hidden border border-slate-200/70 bg-slate-100 opacity-35 hover:opacity-60 transition-all duration-500 -translate-x-1/3 lg:-translate-x-1/4 z-0 group focus:outline-none"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.img
@@ -249,7 +249,7 @@ export const PortfolioPreview: React.FC = () => {
           )}
 
           {/* Primary Unified Two-Column Editorial Showcase Card */}
-          <div className="relative z-10 w-full max-w-[940px] mx-auto">
+          <div className="relative z-10 w-full max-w-[820px] mx-auto">
             <AnimatePresence mode="wait" initial={false}>
               <motion.article
                 key={activeProject.id}
@@ -270,7 +270,7 @@ export const PortfolioPreview: React.FC = () => {
                 }
                 transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
                 onClick={() => setSelectedProject(activeProject)}
-                className="group cursor-pointer rounded-[18px] bg-white border border-slate-200/90 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.16)] overflow-hidden flex flex-col md:flex-row min-h-[430px] lg:min-h-[460px]"
+                className="group cursor-pointer rounded-[16px] bg-white border border-slate-200/90 shadow-[0_20px_48px_-22px_rgba(15,23,42,0.16)] overflow-hidden flex flex-col md:flex-row min-h-[300px] lg:min-h-[330px]"
               >
                 {/* LEFT – 55% Full-Height Project Cover Image */}
                 <div className="relative w-full md:w-[55%] aspect-[16/10] md:aspect-auto bg-slate-100 overflow-hidden shrink-0">
@@ -305,13 +305,13 @@ export const PortfolioPreview: React.FC = () => {
                 </div>
 
                 {/* RIGHT – 45% Structured Editorial Details */}
-                <div className="w-full md:w-[45%] p-6 sm:p-8 lg:p-9 flex flex-col justify-between bg-white">
+                <div className="w-full md:w-[45%] p-5 sm:p-6 lg:p-7 flex flex-col justify-between bg-white">
                   <div>
                     <motion.div
                       initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.35, delay: 0.08 }}
-                      className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#EA580C] mb-2"
+                      className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#EA580C] mb-1.5"
                     >
                       {activeProject.client}
                     </motion.div>
@@ -320,7 +320,7 @@ export const PortfolioPreview: React.FC = () => {
                       initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.38, delay: 0.12 }}
-                      className="font-display text-2xl lg:text-[28px] font-extrabold text-slate-900 tracking-tight leading-[1.18] mb-3 group-hover:text-[#EA580C] transition-colors duration-250"
+                      className="font-display text-xl lg:text-[22px] font-extrabold text-slate-900 tracking-tight leading-[1.18] mb-2 group-hover:text-[#EA580C] transition-colors duration-250"
                     >
                       {activeProject.title}
                     </motion.h3>
@@ -329,21 +329,21 @@ export const PortfolioPreview: React.FC = () => {
                       initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.38, delay: 0.16 }}
-                      className="text-sm text-slate-600 leading-relaxed line-clamp-3"
+                      className="text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2"
                     >
                       {activeProject.summary}
                     </motion.p>
 
                     {deliveredServices.length > 0 && (
-                      <div className="mt-6 pt-5 border-t border-slate-100">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 mb-3">
+                      <div className="mt-4 pt-3.5 border-t border-slate-100">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 mb-2">
                           Services Delivered
                         </div>
-                        <ul className="space-y-2">
+                        <ul className="space-y-1.5">
                           {deliveredServices.map((service, sIdx) => (
                             <li
                               key={sIdx}
-                              className="flex items-center gap-2.5 text-[13px] font-medium text-slate-700"
+                              className="flex items-center gap-2 text-xs font-medium text-slate-700"
                             >
                               <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] shrink-0" />
                               <span>{service}</span>
@@ -354,12 +354,12 @@ export const PortfolioPreview: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="mt-7 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-900 group-hover:text-[#EA580C] transition-colors">
+                  <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-900 group-hover:text-[#EA580C] transition-colors">
                       Explore Project
                     </span>
-                    <span className="w-9 h-9 rounded-full border border-slate-300 text-slate-900 flex items-center justify-center transition-all duration-300 group-hover:bg-[#FF6B00] group-hover:border-[#FF6B00] group-hover:text-white">
-                      <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <span className="w-8 h-8 rounded-full border border-slate-300 text-slate-900 flex items-center justify-center transition-all duration-300 group-hover:bg-[#FF6B00] group-hover:border-[#FF6B00] group-hover:text-white">
+                      <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
                   </div>
                 </div>
@@ -376,7 +376,7 @@ export const PortfolioPreview: React.FC = () => {
                 next();
               }}
               aria-label={`View next project: ${nextProject.title}`}
-              className="hidden md:block absolute right-0 xl:right-4 top-1/2 -translate-y-1/2 w-[18%] lg:w-[22%] max-w-[260px] h-[300px] lg:h-[360px] rounded-[16px] overflow-hidden border border-slate-200/70 bg-slate-100 opacity-35 hover:opacity-60 transition-all duration-500 translate-x-1/3 lg:translate-x-1/4 z-0 group focus:outline-none"
+              className="hidden md:block absolute right-0 xl:right-4 top-1/2 -translate-y-1/2 w-[16%] lg:w-[20%] max-w-[220px] h-[220px] lg:h-[260px] rounded-[14px] overflow-hidden border border-slate-200/70 bg-slate-100 opacity-35 hover:opacity-60 transition-all duration-500 translate-x-1/3 lg:translate-x-1/4 z-0 group focus:outline-none"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.img
@@ -397,7 +397,7 @@ export const PortfolioPreview: React.FC = () => {
       </div>
 
       {/* Pagination Indicators & View All Projects Link */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 flex flex-col sm:flex-row items-center justify-between gap-5">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div
           className="flex items-center gap-2"
           role="tablist"
