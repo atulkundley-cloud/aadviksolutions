@@ -698,8 +698,10 @@ export const SpiceStarApp: React.FC = () => {
                 {signingIn ? 'Signing in...' : `Sign In as ${loginRole}`}
               </button>
             </form>
-            <div className="pt-3 border-t border-slate-100 text-center text-[11px] text-slate-400">
-              Tech Partner: <span className="font-semibold text-slate-600">Aadvik Solutions</span>
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+              <span>Tech Partner:</span>
+              <img src="/logo.png" alt="Aadvik Solutions" className="w-4 h-4 object-contain" />
+              <span className="font-semibold text-slate-600">Aadvik Solutions</span>
             </div>
           </div>
         </div>
@@ -788,7 +790,11 @@ export const SpiceStarApp: React.FC = () => {
         <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-orange-200 hover:bg-white/10">
           <LogOut className="w-3.5 h-3.5" /> Sign Out
         </button>
-        <p className="px-3 text-[10px] text-emerald-100/60">Tech Partner: <span className="font-semibold text-emerald-50">Aadvik Solutions</span></p>
+        <div className="px-3 flex items-center gap-1.5 text-[10px] text-emerald-100/70">
+          <span>Tech Partner:</span>
+          <img src="/logo.png" alt="Aadvik Solutions" className="w-3.5 h-3.5 object-contain rounded-sm bg-white p-[1px]" />
+          <span className="font-semibold text-emerald-50">Aadvik Solutions</span>
+        </div>
       </div>
     </div>
   );
