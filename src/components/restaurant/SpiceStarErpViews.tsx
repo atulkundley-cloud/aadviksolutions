@@ -1872,6 +1872,118 @@ export const ReportsView: React.FC<{
   );
 };
 
+/* ---------------- ADMIN-ONLY: CHANGE PASSWORD PANEL ---------------- */
+export const AdminPasswordPanel: React.FC<{
+  adminEmail: string;
+  onNotify: (msg: string) => void;
+}> = ({ adminEmail, onNotify }) => {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setErr('');
+
+    if (newPassword.length < 6) {
+      setErr('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErr('New password and Confirm password do not match.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { error: authErr } = await supabase.auth.signInWithPassword({
+        email: adminEmail,
+        password: currentPassword,
+      });
+      if (authErr) {
+        setErr('Current password is incorrect.');
+        return;
+      }
+
+      const { error: updErr } = await supabase.auth.updateUser({ password: newPassword });
+      if (updErr) {
+        setErr(updErr.message);
+        return;
+      }
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      onNotify('Admin password changed successfully!');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-xs mt-6 shadow-sm">
+      <div>
+        <h3 className="text-base font-extrabold text-[#0F3A22]">Change Admin Password</h3>
+        <p className="text-slate-500 mt-0.5">
+          Update login password for <strong>{adminEmail}</strong>. Current password is required for security.
+        </p>
+      </div>
+      {err && (
+        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+          {err}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div>
+          <label className="font-bold text-slate-700 block mb-1">Current Password</label>
+          <input
+            type="password"
+            required
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="••••••••"
+            className="w-full px-3 py-2 rounded-lg border"
+          />
+        </div>
+        <div>
+          <label className="font-bold text-slate-700 block mb-1">New Password</label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Min 6 characters"
+            className="w-full px-3 py-2 rounded-lg border"
+          />
+        </div>
+        <div>
+          <label className="font-bold text-slate-700 block mb-1">Confirm Password</label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Re-enter new password"
+            className="w-full px-3 py-2 rounded-lg border"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={saving}
+          className="px-4 py-2.5 rounded-xl bg-[#0F3A22] hover:bg-[#0a2918] text-white font-bold disabled:opacity-50"
+        >
+          {saving ? 'Updating...' : 'Update Password'}
+        </button>
+      </form>
+    </div>
+  );
+};
+
 /* ---------------- ADMIN-ONLY DANGER ZONE: SELECTIVE RESET TO 0 ---------------- */
 type ResetKey =
   | 'orders'

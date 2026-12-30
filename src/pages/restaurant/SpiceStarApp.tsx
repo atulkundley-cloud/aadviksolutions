@@ -60,6 +60,7 @@ import {
   openDirectPrintWindow,
 } from '../../lib/spiceStarStore';
 import {
+  AdminPasswordPanel,
   AdminResetPanel,
   ExpensesView,
   InventoryView,
@@ -1468,7 +1469,10 @@ export const SpiceStarApp: React.FC = () => {
             <>
               <PrinterInvoiceStudio settings={settings} onSaveSettings={saveSettings} />
               {activeRole === 'Admin' && ssUser?.email && (
-                <AdminResetPanel adminEmail={ssUser.email} onRefresh={refresh} onNotify={setMsg} />
+                <>
+                  <AdminPasswordPanel adminEmail={ssUser.email} onNotify={setMsg} />
+                  <AdminResetPanel adminEmail={ssUser.email} onRefresh={refresh} onNotify={setMsg} />
+                </>
               )}
             </>
           )}
