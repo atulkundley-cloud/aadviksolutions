@@ -21,6 +21,35 @@ export const SPICE_STAR = {
   ],
 } as const;
 
+export type SsRole = 'Admin' | 'Manager' | 'Biller' | 'Accountant' | 'Kitchen' | 'Captain';
+export const ALL_ROLES: SsRole[] = ['Admin', 'Manager', 'Biller', 'Accountant', 'Kitchen', 'Captain'];
+
+export const ALL_MODULES = [
+  'dashboard',
+  'pos',
+  'tables',
+  'kds',
+  'menu',
+  'bookings',
+  'billing',
+  'inventory',
+  'expenses',
+  'customers',
+  'reports',
+  'staff',
+  'settings',
+] as const;
+export type SsModule = (typeof ALL_MODULES)[number];
+
+export const DEFAULT_ROLE_PERMISSIONS: Record<SsRole, SsModule[]> = {
+  Admin: [...ALL_MODULES],
+  Manager: ['dashboard', 'pos', 'tables', 'kds', 'menu', 'bookings', 'billing', 'inventory', 'expenses', 'customers', 'reports'],
+  Biller: ['dashboard', 'pos', 'tables', 'billing', 'customers'],
+  Accountant: ['dashboard', 'billing', 'expenses', 'inventory', 'reports'],
+  Kitchen: ['kds', 'menu'],
+  Captain: ['pos', 'tables', 'kds', 'bookings'],
+};
+
 export interface SsTable {
   id: string;
   name: string;
@@ -88,6 +117,74 @@ export interface SsCustomer {
   last_visit: string;
 }
 
+export interface SsInventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  unit: string;
+  stock: number;
+  min_alert: number;
+  unit_cost: number;
+}
+
+export interface SsExpense {
+  id: string;
+  category: string;
+  title: string;
+  amount: number;
+  payment_mode: string;
+  expense_date: string;
+  notes: string;
+}
+
+export interface SsStaffMember {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: SsRole;
+  pin: string;
+  active: boolean;
+}
+
+export interface SsSettings {
+  id: string;
+  business_name: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  gstin: string;
+  fssai: string;
+  gst_rate: number;
+  paper_size: '58mm' | '80mm' | 'A4';
+  auto_print_kot: boolean;
+  auto_print_invoice: boolean;
+  show_logo_on_bill: boolean;
+  invoice_header: string;
+  invoice_footer: string;
+  role_permissions: Record<SsRole, SsModule[]>;
+  lock_minutes: number;
+}
+
+export const DEFAULT_SETTINGS: SsSettings = {
+  id: 'global',
+  business_name: SPICE_STAR.name,
+  tagline: SPICE_STAR.tagline,
+  address: SPICE_STAR.address,
+  phone: SPICE_STAR.phone,
+  gstin: '',
+  fssai: '',
+  gst_rate: 5,
+  paper_size: '80mm',
+  auto_print_kot: true,
+  auto_print_invoice: true,
+  show_logo_on_bill: true,
+  invoice_header: 'TAX INVOICE',
+  invoice_footer: 'Thank you for visiting! Good Food & Great Memories.',
+  role_permissions: DEFAULT_ROLE_PERMISSIONS,
+  lock_minutes: 10,
+};
+
 export const ORDER_TYPE_LABELS: Record<SsOrder['order_type'], string> = {
   dine_in: 'Dine-in',
   takeaway: 'Takeaway',
@@ -105,6 +202,17 @@ export const MENU_CATEGORIES = [
   'Rice & Biryani',
   'Thali & Combos',
   'Beverages & Desserts',
+];
+
+export const EXPENSE_CATEGORIES = [
+  'Vegetables & Produce',
+  'Meat, Chicken & Dairy',
+  'Groceries & Spices',
+  'Gas & Electricity',
+  'Staff Salary & Advances',
+  'Swiggy / Zomato Commission',
+  'Packaging & Supplies',
+  'Maintenance & Misc',
 ];
 
 export const STARTER_TABLES: Omit<SsTable, 'id'>[] = [
@@ -131,6 +239,15 @@ export const STARTER_MENU: Omit<SsMenuItem, 'id'>[] = [
   { name: 'Masala Chai / Lassi', category: 'Beverages & Desserts', diet: 'veg', price: 60, gst_rate: 5, available: true },
 ];
 
+export const STARTER_INVENTORY: Omit<SsInventoryItem, 'id'>[] = [
+  { name: 'Basmati Rice', category: 'Groceries', unit: 'kg', stock: 50, min_alert: 10, unit_cost: 95 },
+  { name: 'Fresh Paneer', category: 'Dairy', unit: 'kg', stock: 12, min_alert: 4, unit_cost: 340 },
+  { name: 'Chicken (Curry Cut)', category: 'Non-Veg', unit: 'kg', stock: 18, min_alert: 5, unit_cost: 220 },
+  { name: 'Cooking Oil', category: 'Groceries', unit: 'ltr', stock: 30, min_alert: 8, unit_cost: 135 },
+  { name: 'Wheat Flour (Atta)', category: 'Groceries', unit: 'kg', stock: 40, min_alert: 10, unit_cost: 42 },
+  { name: 'LPG Commercial Cylinder', category: 'Gas', unit: 'pcs', stock: 4, min_alert: 2, unit_cost: 1750 },
+];
+
 export function computeBill(items: SsOrderItem[], discount = 0, gstEnabled = true, gstRate = 5) {
   const subtotal = items.reduce((sum, it) => sum + Number(it.price) * Number(it.qty), 0);
   const safeDiscount = Math.max(0, Math.min(subtotal, Number(discount) || 0));
@@ -140,27 +257,124 @@ export function computeBill(items: SsOrderItem[], discount = 0, gstEnabled = tru
   return { subtotal, discount: safeDiscount, gst_amount, total };
 }
 
+/**
+ * Generates clean thermal (58mm / 80mm) or A4 print HTML and launches direct print dialog!
+ */
+export function openDirectPrintWindow(
+  kind: 'kot' | 'invoice',
+  order: Pick<
+    SsOrder,
+    'order_number' | 'order_type' | 'table_name' | 'customer_name' | 'customer_phone' | 'items' | 'subtotal' | 'discount' | 'gst_amount' | 'total' | 'payment_status' | 'payment_mode' | 'created_at'
+  >,
+  settings: SsSettings
+) {
+  const wMm = settings.paper_size === '58mm' ? '54mm' : settings.paper_size === '80mm' ? '74mm' : '190mm';
+  const fontSize = settings.paper_size === '58mm' ? '10px' : settings.paper_size === '80mm' ? '12px' : '13px';
+  const halfGst = Number((Number(order.gst_amount) / 2).toFixed(2));
+  const logoHtml =
+    kind === 'invoice' && settings.show_logo_on_bill
+      ? `<img src="${window.location.origin}${SPICE_STAR.logoUrl}" style="width:52px;height:52px;border-radius:999px;object-fit:contain;margin:0 auto 4px;display:block" />`
+      : '';
+
+  const rowsHtml = (order.items || [])
+    .map((it) =>
+      kind === 'kot'
+        ? `<tr><td style="padding:3px 0;font-weight:700">${it.name}</td><td style="text-align:right;font-weight:800">×${it.qty}</td></tr>`
+        : `<tr><td style="padding:3px 0">${it.name}</td><td style="text-align:center">${it.qty}</td><td style="text-align:right">₹${(it.price * it.qty).toFixed(0)}</td></tr>`
+    )
+    .join('');
+
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${kind.toUpperCase()} ${order.order_number}</title>
+<style>
+  @page { margin: 4mm; size: auto; }
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; width: ${wMm}; margin: 0 auto; font-size: ${fontSize}; color: #111; line-height: 1.35; }
+  .center { text-align: center; }
+  .hr { border-top: 1px dashed #333; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; }
+</style></head><body>
+  ${logoHtml}
+  <div class="center" style="font-weight:900;font-size:1.15em">${settings.business_name}</div>
+  ${kind === 'kot'
+    ? `<div class="center" style="font-weight:800;font-size:1.05em;margin-top:2px">*** KITCHEN ORDER (KOT) ***</div>`
+    : `<div class="center" style="font-size:0.88em">${settings.address}</div>
+       <div class="center" style="font-size:0.88em">Ph: ${settings.phone}</div>
+       ${settings.gstin ? `<div class="center" style="font-size:0.85em">GSTIN: ${settings.gstin}</div>` : ''}
+       ${settings.fssai ? `<div class="center" style="font-size:0.85em">FSSAI: ${settings.fssai}</div>` : ''}
+       <div class="center" style="font-weight:800;margin-top:3px">${settings.invoice_header || 'TAX INVOICE'}</div>`}
+  <div class="hr"></div>
+  <div><strong>${kind === 'kot' ? 'KOT' : 'Bill'}:</strong> ${order.order_number} &nbsp; <strong>${ORDER_TYPE_LABELS[order.order_type]}</strong></div>
+  ${order.table_name ? `<div><strong>Table:</strong> ${order.table_name}</div>` : ''}
+  <div><strong>Guest:</strong> ${order.customer_name || 'Walk-in'}${order.customer_phone ? ` (${order.customer_phone})` : ''}</div>
+  <div><strong>Time:</strong> ${new Date(order.created_at || Date.now()).toLocaleString('en-IN')}</div>
+  <div class="hr"></div>
+  <table>
+    ${kind === 'kot'
+      ? `<tr><th style="text-align:left">Item</th><th style="text-align:right">Qty</th></tr>`
+      : `<tr><th style="text-align:left">Item</th><th>Qty</th><th style="text-align:right">Amt</th></tr>`}
+    ${rowsHtml}
+  </table>
+  ${kind === 'invoice'
+    ? `<div class="hr"></div>
+       <table>
+         <tr><td>Subtotal</td><td style="text-align:right">₹${Number(order.subtotal).toFixed(2)}</td></tr>
+         ${Number(order.discount) > 0 ? `<tr><td>Discount</td><td style="text-align:right">-₹${Number(order.discount).toFixed(2)}</td></tr>` : ''}
+         ${Number(order.gst_amount) > 0
+           ? `<tr><td>CGST (${settings.gst_rate / 2}%)</td><td style="text-align:right">₹${halfGst.toFixed(2)}</td></tr>
+              <tr><td>SGST (${settings.gst_rate / 2}%)</td><td style="text-align:right">₹${halfGst.toFixed(2)}</td></tr>`
+           : ''}
+         <tr style="font-weight:900;font-size:1.15em;border-top:1px solid #111"><td>TOTAL</td><td style="text-align:right">₹${Number(order.total).toFixed(2)}</td></tr>
+       </table>
+       <div style="margin-top:4px;font-size:0.88em"><strong>Payment:</strong> ${order.payment_status === 'paid' ? `PAID (${order.payment_mode || 'Cash/UPI'})` : 'UNPAID'}</div>
+       <div class="hr"></div>
+       <div class="center" style="font-size:0.88em">${settings.invoice_footer}</div>
+       <div class="center" style="font-size:0.78em;margin-top:4px;opacity:0.7">Powered by Aadvik Solutions</div>`
+    : `<div class="hr"></div><div class="center" style="font-weight:700">--- END OF KOT ---</div>`}
+  <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 350); };</script>
+</body></html>`;
+
+  const win = window.open('', '_blank', 'width=420,height=640');
+  if (win) {
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  }
+}
+
 export async function loadAllSpiceStarData() {
   if (!supabase) throw new Error('Supabase is not configured.');
-  const [t, m, o, b, c] = await Promise.all([
+  const [t, m, o, b, c, inv, exp, stf, set] = await Promise.all([
     supabase.from('ss_tables').select('*').order('created_at', { ascending: true }),
     supabase.from('ss_menu_items').select('*').order('category', { ascending: true }),
-    supabase.from('ss_orders').select('*').order('created_at', { ascending: false }).limit(200),
+    supabase.from('ss_orders').select('*').order('created_at', { ascending: false }).limit(300),
     supabase.from('ss_bookings').select('*').order('event_date', { ascending: true }),
     supabase.from('ss_customers').select('*').order('last_visit', { ascending: false }),
+    supabase.from('ss_inventory').select('*').order('name', { ascending: true }),
+    supabase.from('ss_expenses').select('*').order('expense_date', { ascending: false }).limit(200),
+    supabase.from('ss_staff').select('*').order('name', { ascending: true }),
+    supabase.from('ss_settings').select('*').eq('id', 'global').maybeSingle(),
   ]);
-  const missing =
+
+  const missingBase =
     t.error?.message?.includes('ss_tables') ||
     m.error?.message?.includes('ss_menu_items') ||
     o.error?.message?.includes('ss_orders');
-  if (missing) return { missingTables: true, tables: [], menu: [], orders: [], bookings: [], customers: [] };
-  if (t.error) throw t.error;
+  const missingErp =
+    inv.error?.message?.includes('ss_inventory') ||
+    exp.error?.message?.includes('ss_expenses') ||
+    stf.error?.message?.includes('ss_staff') ||
+    set.error?.message?.includes('ss_settings');
+
   return {
-    missingTables: false,
+    missingTables: Boolean(missingBase),
+    missingErpTables: Boolean(missingErp),
     tables: (t.data || []) as SsTable[],
     menu: (m.data || []) as SsMenuItem[],
     orders: (o.data || []) as SsOrder[],
     bookings: (b.data || []) as SsBooking[],
     customers: (c.data || []) as SsCustomer[],
+    inventory: (inv.data || []) as SsInventoryItem[],
+    expenses: (exp.data || []) as SsExpense[],
+    staff: (stf.data || []) as SsStaffMember[],
+    settings: set.data ? ({ ...DEFAULT_SETTINGS, ...set.data } as SsSettings) : DEFAULT_SETTINGS,
   };
 }
