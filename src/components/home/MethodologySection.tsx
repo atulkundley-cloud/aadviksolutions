@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Lightbulb, Zap, TrendingUp, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const MethodologySection: React.FC = () => {
@@ -7,7 +7,7 @@ export const MethodologySection: React.FC = () => {
     {
       number: '01',
       title: 'Discover',
-      icon: Compass,
+      image: '/methodology/step-1.jpg',
       subtitle: 'Market & Brand Architecture',
       description: 'We dissect your existing competitive landscape, user psychology, and market friction points to establish clear strategic foundations.',
       deliverables: ['Brand Audit', 'Competitor Landscape', 'Audience Personas'],
@@ -15,7 +15,7 @@ export const MethodologySection: React.FC = () => {
     {
       number: '02',
       title: 'Strategize',
-      icon: Lightbulb,
+      image: '/methodology/step-2.jpg',
       subtitle: 'Creative Direction & Channel Roadmap',
       description: 'We architect precise creative messaging, visual positioning, and omnichannel marketing funnels engineered for maximum ROI.',
       deliverables: ['Creative Blueprint', 'Channel Strategy', 'Conversion Funnel'],
@@ -23,7 +23,7 @@ export const MethodologySection: React.FC = () => {
     {
       number: '03',
       title: 'Execute',
-      icon: Zap,
+      image: '/methodology/step-3.jpg',
       subtitle: 'Flawless Production & Launch',
       description: 'Tight feedback loops, relentless quality control, and rapid deployment across digital products, ad campaigns, and experiential setups.',
       deliverables: ['Production Assets', 'Live Campaign Launch', 'Quality Assurance'],
@@ -31,7 +31,7 @@ export const MethodologySection: React.FC = () => {
     {
       number: '04',
       title: 'Scale',
-      icon: TrendingUp,
+      image: '/methodology/step-4.jpg',
       subtitle: 'Data-Backed Iteration & Growth',
       description: 'We analyze real performance data, run rapid A/B creative iterations, and scale budgets into verified high-performing channels.',
       deliverables: ['Performance Audits', 'Conversion Optimization', 'Sustainable Scale'],
@@ -57,22 +57,28 @@ export const MethodologySection: React.FC = () => {
 
         {/* 4-Step Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((step) => {
-            const Icon = step.icon;
-            return (
-              <div
-                key={step.number}
-                className="relative bg-white rounded-2xl p-7 border border-slate-200/80 hover:border-[#FF6B00]/40 transition-all duration-300 hover:-translate-y-2 group flex flex-col justify-between shadow-[0_4px_20px_-4px_rgba(15,23,42,0.05)] hover:shadow-xl"
-              >
-                <div>
-                  {/* Step Header */}
-                  <div className="flex items-center justify-between mb-6">
-                    <span className="text-3xl font-extrabold text-[#FF6B00] font-display">
+          {steps.map((step) => (
+            <div
+              key={step.number}
+              className="relative bg-white rounded-2xl overflow-hidden border border-slate-200/80 hover:border-[#FF6B00]/40 transition-all duration-300 hover:-translate-y-2 group flex flex-col justify-between shadow-[0_4px_20px_-4px_rgba(15,23,42,0.05)] hover:shadow-xl"
+            >
+              <div>
+                {/* Step Image */}
+                <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 border-b border-slate-100">
+                  <img
+                    src={step.image}
+                    alt={`${step.number} — ${step.title}`}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+
+                {/* Step Content */}
+                <div className="p-6 pb-4">
+                  <div className="mb-2">
+                    <span className="text-2xl font-extrabold text-[#FF6B00] font-display">
                       {step.number}
                     </span>
-                    <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-slate-700 group-hover:text-[#EA580C] group-hover:bg-orange-100 transition-colors">
-                      <Icon className="w-5 h-5" />
-                    </div>
                   </div>
 
                   {/* Title & Subtitle */}
@@ -84,26 +90,26 @@ export const MethodologySection: React.FC = () => {
                   </div>
 
                   {/* Description */}
-                  <p className="text-xs text-slate-600 leading-relaxed mb-6">
+                  <p className="text-xs text-slate-600 leading-relaxed">
                     {step.description}
                   </p>
                 </div>
-
-                {/* Deliverables */}
-                <div className="pt-4 border-t border-slate-100 space-y-1.5">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-2">
-                    Key Outputs
-                  </div>
-                  {step.deliverables.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-xs text-slate-700">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
-            );
-          })}
+
+              {/* Deliverables */}
+              <div className="px-6 pb-6 pt-4 border-t border-slate-100 space-y-1.5">
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-2">
+                  Key Outputs
+                </div>
+                {step.deliverables.map((item, idx) => (
+                  <div key={idx} className="flex items-center gap-2 text-xs text-slate-700">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* Learn More Link */}
