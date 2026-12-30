@@ -1,0 +1,333 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --background: #F4F7FB;
+    --foreground: #172B4D;
+    --surface: #FFFFFF;
+    --surface-subtle: #F8FAFC;
+    --border-subtle: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --primary-navy: #173653;
+    --dark-navy: #071D35;
+    --secondary-blue: #2878CE;
+    --accent-blue: #2878CE;
+    --brand-navy: #173653;
+    --brand-navy-secondary: #071D35;
+    --primary-text: #172B4D;
+    --secondary-text: #64748B;
+    --success-green: #008A36;
+    --success-green-dark: #006B2B;
+    --success-bg: #E8F7ED;
+    --success-border: #B8E6C7;
+    --danger-red: #E00016;
+    --danger-red-dark: #B80012;
+    --danger-bg: #FFF0F0;
+    --danger-border: #FFCCD2;
+    --muted-bg: #F8FAFC;
+    --brand-orange: #173653;
+    --brand-orange-hover: #071D35;
+    --brand-orange-subtle: #F4F7FB;
+    --brand-amber: #2878CE;
+    --brand-amber-subtle: #E8F2FC;
+    --brand-emerald: #008A36;
+    --brand-emerald-hover: #006B2B;
+    --brand-emerald-subtle: #E8F7ED;
+    --brand-teal: #173653;
+    --brand-teal-subtle: #F1F5F9;
+    --slate-muted: #64748B;
+    --pc-sidebar-bg: #071D35;
+    --pc-sidebar-border: #102A43;
+    --pc-sidebar-active: #1761A0;
+    --pc-app-bg: #F3F6FA;
+    --pc-header-accent: #173653;
+    --font-indic-fallback: "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Telugu", 
+                           "Noto Sans Tamil", "Noto Sans Gujarati", "Noto Sans Kannada", 
+                           "Noto Sans Malayalam", "Noto Sans Oriya", "Noto Sans Gurmukhi", 
+                           "Noto Nastaliq Urdu", "Noto Sans Arabic", "Noto Sans Ol Chiki", 
+                           system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-inter), var(--font-indic-fallback);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+  }
+
+  /* RTL Support for Urdu, Kashmiri and Sindhi */
+  [dir="rtl"], .rtl-layout {
+    direction: rtl;
+    text-align: right;
+  }
+
+  [dir="rtl"] input[type="text"],
+  [dir="rtl"] input[type="email"],
+  [dir="rtl"] input[type="password"],
+  [dir="rtl"] textarea {
+    text-align: right;
+  }
+
+  [dir="rtl"] input[type="number"],
+  [dir="rtl"] input[type="tel"] {
+    direction: ltr;
+    text-align: right;
+  }
+
+  /* Accessible focus visible styling */
+  *:focus-visible {
+    outline: 2px solid #071F38;
+    outline-offset: 2px;
+  }
+
+  /* Mobile safe area utility support */
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Native Mobile App Experience & Page Scrolling */
+  html {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    width: 100%;
+    min-height: 100%;
+  }
+
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100vh;
+    position: relative;
+    -webkit-touch-callout: none;
+  }
+
+  /* Zero-overflow policy: Media elements never exceed parent width */
+  img, svg, video, canvas, audio, iframe, embed, object {
+    max-width: 100%;
+  }
+
+  /* Flex & Grid flex-child overflow mitigation */
+  main, [role="main"] {
+    min-width: 0;
+  }
+
+  /* Controlled Responsive Table Scroll Container */
+  .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Safe word breaking for IDs, notes, and references */
+  .break-words-safe {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* Clean Flat Minimalist Design System */
+  .flat-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+    transition: all 0.15s ease-in-out;
+  }
+
+  .flat-card-hover:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.05);
+  }
+
+  .flat-input {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.8125rem;
+    color: #172B4D;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .flat-input:focus {
+    outline: none;
+    border-color: #173653;
+    background-color: #FFFFFF;
+  }
+
+  .flat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1rem;
+    border: 1px solid transparent;
+  }
+
+  *, *::before, *::after {
+    -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
+  }
+
+  button, a, input, select, textarea {
+    touch-action: manipulation;
+  }
+
+  /* Prevent text selection on UI controls */
+  button, nav, header, aside, .no-select {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Retain text selection on data, textareas, inputs, and documents */
+  input, textarea, [contenteditable="true"], .selectable-text {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Ensure modal overlays stay above headers/bottom navigation without inverting drawer <aside> stacking */
+  .modal-overlay {
+    z-index: 60 !important;
+  }
+
+  /* Ensure modal dialog contents stay within the viewport and allow vertical touch scroll */
+  div[class*="fixed inset-0"][class*="z-50"]:not([data-drawer-backdrop]) > div,
+  div[class*="fixed inset-0"][class*="z-[60]"] > div,
+  div[class*="fixed inset-0"][class*="z-[100]"] > div {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Indian Rupee tabular formatting and numbers */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Restrained scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Print utility styles */
+@media print {
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print-report-root {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-report-root .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .print-report-root table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 10px !important;
+  }
+  .print-report-root thead {
+    display: table-header-group;
+  }
+  .print-report-root tr,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-report-root th,
+  .print-report-root td {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+  /* Convert heavy dark ink-blotting summary cards into crisp executive print cards */
+  .print-surface-light {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+  .print-surface-light * {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  @page {
+    margin: 10mm 11mm;
+    size: A4 portrait;
+  }
+}
+
+/* User-Selectable Workspace Themes */
+html[data-theme="navy"] {
+  --pc-sidebar-bg: #071D35;
+  --pc-sidebar-border: #102A43;
+  --pc-sidebar-active: #1761A0;
+  --pc-app-bg: #F3F6FA;
+  --pc-header-accent: #173653;
+}
+
+html[data-theme="emerald"] {
+  --pc-sidebar-bg: #062E24;
+  --pc-sidebar-border: #0C4234;
+  --pc-sidebar-active: #047857;
+  --pc-app-bg: #F3FAF7;
+  --pc-header-accent: #064E3B;
+}
+
+html[data-theme="indigo"] {
+  --pc-sidebar-bg: #1E1B4B;
+  --pc-sidebar-border: #312E81;
+  --pc-sidebar-active: #4338CA;
+  --pc-app-bg: #F5F6FC;
+  --pc-header-accent: #312E81;
+}
+
+html[data-theme="saffron"] {
+  --pc-sidebar-bg: #1F242D;
+  --pc-sidebar-border: #2D3442;
+  --pc-sidebar-active: #B45309;
+  --pc-app-bg: #FAF8F4;
+  --pc-header-accent: #92400E;
+}
+
+html[data-theme="ocean"] {
+  --pc-sidebar-bg: #0B2D39;
+  --pc-sidebar-border: #134252;
+  --pc-sidebar-active: #0F766E;
+  --pc-app-bg: #F2F8FA;
+  --pc-header-accent: #0F4C5C;
+}
