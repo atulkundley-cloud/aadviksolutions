@@ -21,6 +21,7 @@ import {
   Printer,
   Receipt,
   RefreshCw,
+  Search,
   Settings,
   Trash2,
   UserCog,
@@ -202,6 +203,7 @@ export const SpiceStarApp: React.FC = () => {
   const [gstEnabled, setGstEnabled] = useState(true);
   const [payMode, setPayMode] = useState('UPI');
   const [menuFilter, setMenuFilter] = useState('All');
+  const [menuSearch, setMenuSearch] = useState('');
 
   // Simple creation forms
   const [newTable, setNewTable] = useState({ name: '', floor: 'Family AC Hall', capacity: 4 });
@@ -357,6 +359,31 @@ export const SpiceStarApp: React.FC = () => {
       return [...prev, { menu_id: item.id, name: item.name, price: Number(item.price), qty: 1, diet: item.diet }];
     });
   };
+
+  const decFromCart = (menuId: string) => {
+    setCart((prev) =>
+      prev.map((x) => (x.menu_id === menuId ? { ...x, qty: x.qty - 1 } : x)).filter((x) => x.qty > 0)
+    );
+  };
+
+  const topSellingItems = useMemo(() => {
+    const qtyByMenuId = new Map<string, number>();
+    const qtyByName = new Map<string, number>();
+    orders.forEach((o) => {
+      (o.items || []).forEach((it) => {
+        if (it.menu_id) qtyByMenuId.set(it.menu_id, (qtyByMenuId.get(it.menu_id) || 0) + Number(it.qty || 0));
+        if (it.name) qtyByName.set(it.name.toLowerCase(), (qtyByName.get(it.name.toLowerCase()) || 0) + Number(it.qty || 0));
+      });
+    });
+    return menu
+      .filter((m) => m.available)
+      .map((m) => ({
+        item: m,
+        sold: qtyByMenuId.get(m.id) || qtyByName.get(m.name.toLowerCase()) || 0,
+      }))
+      .sort((a, b) => b.sold - a.sold)
+      .slice(0, 6);
+  }, [menu, orders]);
 
   const loadOrderIntoPos = (order: SsOrder) => {
     setEditingOrderId(order.id);
@@ -813,20 +840,129 @@ export const SpiceStarApp: React.FC = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div className="lg:col-span-7 space-y-4">
+                  {/* Search Bar */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={menuSearch}
+                      onChange={(e) => setMenuSearch(e.target.value)}
+                      placeholder="Search dish by name or category (e.g. Paneer, Biryani, Naan)..."
+                      className="w-full pl-10 pr-9 py-2.5 text-xs font-medium bg-white rounded-xl border border-slate-200 focus:border-[#EA580C] focus:outline-none shadow-sm"
+                    />
+                    {menuSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setMenuSearch('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {['All', ...MENU_CATEGORIES].map((cat) => (
                       <button key={cat} onClick={() => setMenuFilter(cat)} className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border ${menuFilter === cat ? 'bg-[#0F3A22] text-white border-[#0F3A22]' : 'bg-white border-slate-200'}`}>{cat}</button>
                     ))}
                   </div>
+
+                  {/* Menu Items Grid with Veg (Green) / Non-Veg (Red) + Inline +/- */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {menu.filter((m) => m.available && (menuFilter === 'All' || m.category === menuFilter)).map((item) => (
-                      <button key={item.id} onClick={() => addToCart(item)} className="bg-white rounded-xl border hover:border-[#EA580C] p-3.5 text-left shadow-sm">
-                        <span className={`inline-block w-2.5 h-2.5 rounded-full mb-1.5 ${item.diet === 'veg' ? 'bg-emerald-600' : item.diet === 'egg' ? 'bg-amber-500' : 'bg-rose-600'}`} />
-                        <div className="text-xs font-bold text-slate-900">{item.name}</div>
-                        <div className="text-xs font-extrabold text-[#EA580C] mt-1">₹{item.price}</div>
-                      </button>
-                    ))}
+                    {menu
+                      .filter((m) => {
+                        if (!m.available) return false;
+                        if (menuFilter !== 'All' && m.category !== menuFilter) return false;
+                        const q = menuSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q);
+                      })
+                      .map((item) => {
+                        const inCart = cart.find((x) => x.menu_id === item.id);
+                        const qty = inCart?.qty || 0;
+                        const isVeg = item.diet === 'veg';
+                        const isEgg = item.diet === 'egg';
+                        const badgeCls = isVeg
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                          : isEgg
+                            ? 'bg-amber-50 text-amber-700 border-amber-300'
+                            : 'bg-rose-50 text-rose-700 border-rose-300';
+                        const cardBorder = isVeg
+                          ? qty > 0 ? 'border-emerald-500 bg-emerald-50/40' : 'border-emerald-200/80 hover:border-emerald-500 bg-white'
+                          : isEgg
+                            ? qty > 0 ? 'border-amber-500 bg-amber-50/40' : 'border-amber-200/80 hover:border-amber-500 bg-white'
+                            : qty > 0 ? 'border-rose-500 bg-rose-50/40' : 'border-rose-200/80 hover:border-rose-500 bg-white';
+                        return (
+                          <div key={item.id} className={`rounded-xl border-2 p-3 text-left shadow-sm flex flex-col justify-between gap-2 transition-colors ${cardBorder}`}>
+                            <button type="button" onClick={() => addToCart(item)} className="text-left space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className={`inline-flex items-center gap-1 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded border ${badgeCls}`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isVeg ? 'bg-emerald-600' : isEgg ? 'bg-amber-500' : 'bg-rose-600'}`} />
+                                  {isVeg ? 'Veg' : isEgg ? 'Egg' : 'Non-Veg'}
+                                </span>
+                                <span className="text-xs font-extrabold text-[#EA580C]">₹{item.price}</span>
+                              </div>
+                              <div className={`text-xs font-bold leading-snug ${isVeg ? 'text-emerald-950' : isEgg ? 'text-amber-950' : 'text-rose-950'}`}>{item.name}</div>
+                            </button>
+                            <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100">
+                              <span className="text-[10px] text-slate-400">Qty</span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={qty === 0}
+                                  onClick={() => decFromCart(item.id)}
+                                  className="w-6 h-6 rounded-md border bg-white text-xs font-bold disabled:opacity-30 hover:bg-slate-50"
+                                >
+                                  −
+                                </button>
+                                <span className="w-5 text-center text-xs font-extrabold text-slate-900">{qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => addToCart(item)}
+                                  className={`w-6 h-6 rounded-md text-white text-xs font-bold ${isVeg ? 'bg-emerald-600 hover:bg-emerald-700' : isEgg ? 'bg-amber-500 hover:bg-amber-600' : 'bg-rose-600 hover:bg-rose-700'}`}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                   </div>
+
+                  {/* TOP SELLING RECOMMENDATIONS */}
+                  {topSellingItems.length > 0 && (
+                    <div className="bg-white rounded-2xl border border-orange-200/80 p-4 space-y-2.5 shadow-sm">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#0F3A22]">Top Selling Recommendations</h3>
+                        <span className="text-[10px] text-slate-500">Most ordered items first</span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {topSellingItems.map(({ item, sold }) => {
+                          const qty = cart.find((x) => x.menu_id === item.id)?.qty || 0;
+                          const isVeg = item.diet === 'veg';
+                          const isEgg = item.diet === 'egg';
+                          return (
+                            <div key={`top-${item.id}`} className={`rounded-xl border p-2.5 flex items-center justify-between gap-2 text-xs ${isVeg ? 'border-emerald-200 bg-emerald-50/30' : isEgg ? 'border-amber-200 bg-amber-50/30' : 'border-rose-200 bg-rose-50/30'}`}>
+                              <div className="min-w-0">
+                                <div className={`font-bold truncate text-[11px] ${isVeg ? 'text-emerald-900' : isEgg ? 'text-amber-900' : 'text-rose-900'}`}>{item.name}</div>
+                                <div className="text-[10px] text-slate-500">₹{item.price}{sold > 0 ? ` · ${sold} sold` : ''}</div>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {qty > 0 && (
+                                  <>
+                                    <button type="button" onClick={() => decFromCart(item.id)} className="w-5 h-5 rounded border bg-white text-[11px] font-bold">−</button>
+                                    <span className="text-[11px] font-bold">{qty}</span>
+                                  </>
+                                )}
+                                <button type="button" onClick={() => addToCart(item)} className={`w-5 h-5 rounded text-white text-[11px] font-bold ${isVeg ? 'bg-emerald-600' : isEgg ? 'bg-amber-500' : 'bg-rose-600'}`}>+</button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="lg:col-span-5 bg-white rounded-2xl border p-5 space-y-3.5 h-fit shadow-sm">
