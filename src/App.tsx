@@ -15,6 +15,9 @@ import { getTenantSubdomainFromHost } from './lib/wbTemplates';
 
 // Eager Homepage so initial landing paints immediately
 import { HomePage } from './pages/HomePage';
+import { MaintenancePage } from './components/MaintenancePage';
+
+const MAINTENANCE_MODE = import.meta.env.VITE_MAINTENANCE_MODE === 'true';
 
 // Lazy-loaded Public Pages (keeps homepage bundle tiny & fast)
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
@@ -120,6 +123,11 @@ export const App: React.FC = () => {
         </Suspense>
       </Router>
     );
+  }
+
+  // Toggleable Maintenance Mode via VITE_MAINTENANCE_MODE=true (keeps /admin accessible)
+  if (MAINTENANCE_MODE && !window.location.pathname.startsWith('/admin')) {
+    return <MaintenancePage />;
   }
 
   return (
