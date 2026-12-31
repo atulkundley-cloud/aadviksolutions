@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Mic,
@@ -87,6 +88,8 @@ function detectSpeakLang(text: string, fallback: string) {
 export const AadvikAiWidget: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [showGreeting, setShowGreeting] = useState(false);
+  const [isRoaming, setIsRoaming] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
   const [enabled, setEnabled] = useState(true);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [mode, setMode] = useState('general');
@@ -127,13 +130,20 @@ export const AadvikAiWidget: React.FC = () => {
 
     const seen = sessionStorage.getItem('aadvik_ai_greeted');
     if (!seen) {
-      const timer = setTimeout(() => {
-        setShowGreeting(true);
-        sessionStorage.setItem('aadvik_ai_greeted', '1');
-      }, 2800);
-      return () => clearTimeout(timer);
+      sessionStorage.setItem('aadvik_ai_greeted', '1');
+      if (!prefersReducedMotion) {
+        setIsRoaming(true);
+        const endRoam = setTimeout(() => {
+          setIsRoaming(false);
+          setShowGreeting(true);
+        }, 3800);
+        return () => clearTimeout(endRoam);
+      } else {
+        const timer = setTimeout(() => setShowGreeting(true), 1200);
+        return () => clearTimeout(timer);
+      }
     }
-  }, []);
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -393,13 +403,41 @@ export const AadvikAiWidget: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Mascot Button */}
-      <button
+      {/* Floating Mascot Button (playfully roams screen for ~3.6s on arrival, then lands in bottom-right corner) */}
+      <motion.button
         type="button"
-        onClick={() => { setOpen((o) => !o); setShowGreeting(false); }}
+        onClick={() => {
+          setIsRoaming(false);
+          setOpen((o) => !o);
+          setShowGreeting(false);
+        }}
         aria-label="Ask Aadvik AI"
         title="Ask Aadvik AI"
-        className="fixed bottom-5 right-5 z-50 rounded-full shadow-xl shadow-orange-500/25 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FF6B00] transition-transform duration-200 hover:-translate-y-0.5"
+        initial={
+          isRoaming
+            ? { x: '-72vw', y: '-38vh', scale: 1.35, rotate: -14, opacity: 1 }
+            : false
+        }
+        animate={
+          isRoaming
+            ? {
+                x: ['-72vw', '-46vw', '-18vw', '-32vw', '-8vw', '0vw'],
+                y: ['-38vh', '-18vh', '-42vh', '-12vh', '-16vh', '0vh'],
+                scale: [1.3, 1.4, 1.25, 1.35, 1.15, 1],
+                rotate: [-14, 12, -10, 10, -5, 0],
+              }
+            : { x: 0, y: 0, scale: 1, rotate: 0 }
+        }
+        transition={
+          isRoaming
+            ? {
+                duration: 3.6,
+                times: [0, 0.22, 0.46, 0.68, 0.86, 1],
+                ease: 'easeInOut',
+              }
+            : { type: 'spring', stiffness: 260, damping: 24 }
+        }
+        className="fixed bottom-5 right-5 z-50 rounded-full shadow-xl shadow-orange-500/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FF6B00]"
       >
         {open ? (
           <div className="w-14 h-14 rounded-full bg-[#FF6B00] hover:bg-[#EA580C] text-white border-2 border-white flex items-center justify-center">
@@ -407,11 +445,17 @@ export const AadvikAiWidget: React.FC = () => {
           </div>
         ) : (
           <div className="relative">
+            {isRoaming && (
+              <span
+                aria-hidden="true"
+                className="absolute -inset-2 rounded-full bg-[#FF6B00]/30 blur-md animate-pulse pointer-events-none"
+              />
+            )}
             <AadvikAiAvatar size={58} speaking={isSpeaking} listening={listening} level={speakingLevel} />
             <span className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white" />
           </div>
         )}
-      </button>
+      </motion.button>
 
       {open && (
         <div
