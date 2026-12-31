@@ -1,39 +1,49 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Plus } from 'lucide-react';
-import { useBgiAuth } from '../../context/BgiAuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { aadvikAiApi } from '../../lib/aadvikAiApi';
 import { Button } from '../../components/ui/Button';
 
 export const AadvikAiAdminPage: React.FC = () => {
-  const { user, loading: authLoading } = useBgiAuth();
-  const navigate = useNavigate();
+  const { isAdmin, loading: authLoading } = useAuth();
   const [data, setData] = useState<any | null>(null);
   const [form, setForm] = useState<any>({});
   const [kbForm, setKbForm] = useState({ category: 'Services', title: '', content: '', keywords: '' });
   const [toast, setToast] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const load = async () => {
-    const ov = await aadvikAiApi.getAdminOverview();
-    setData(ov);
-    setForm(ov.settings || {});
+    try {
+      setLoadError('');
+      const ov = await aadvikAiApi.getAdminOverview();
+      setData(ov);
+      setForm(ov.settings || {});
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to load Aadvik AI Admin data right now.');
+    }
   };
 
   useEffect(() => {
     document.title = 'Aadvik AI Admin — Aadvik Solutions';
-    if (!authLoading && (!user || user.role !== 'admin')) {
-      navigate('/business-consulting/login');
-      return;
-    }
-    if (user?.role === 'admin') load();
-  }, [user, authLoading, navigate]);
+    if (!authLoading && isAdmin) load();
+  }, [isAdmin, authLoading]);
 
   const notify = (m: string) => {
     setToast(m);
     setTimeout(() => setToast(''), 2500);
   };
 
-  if (authLoading || !data) return <div className="min-h-screen pt-32 text-center text-sm text-slate-500">Loading Aadvik AI Admin...</div>;
+  if (loadError) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3 shadow-sm">
+        <p className="text-sm font-bold text-slate-900">Aadvik AI Admin</p>
+        <p className="text-xs text-slate-600">{loadError}</p>
+        <Button size="sm" variant="primary" onClick={load}>Retry</Button>
+      </div>
+    );
+  }
+
+  if (authLoading || !data) return <div className="py-20 text-center text-sm text-slate-500">Loading Aadvik AI Admin...</div>;
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] pt-24 pb-16 px-4">

@@ -1,32 +1,45 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useBgiAuth } from '../../context/BgiAuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { wbApi } from '../../lib/wbApi';
 import { Button } from '../../components/ui/Button';
 
 export const WebsiteAdminPage: React.FC = () => {
-  const { user, loading: authLoading } = useBgiAuth();
-  const navigate = useNavigate();
+  const { isAdmin, loading: authLoading } = useAuth();
   const [data, setData] = useState<any | null>(null);
   const [toast, setToast] = useState('');
+  const [loadError, setLoadError] = useState('');
 
-  const load = () => wbApi.getAdminOverview().then(setData).catch(() => {});
+  const load = async () => {
+    try {
+      setLoadError('');
+      const ov = await wbApi.getAdminOverview();
+      setData(ov);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to load Website Builder admin data right now.');
+    }
+  };
 
   useEffect(() => {
     document.title = 'Website Builder Admin — Aadvik Solutions';
-    if (!authLoading && (!user || user.role !== 'admin')) {
-      navigate('/business-consulting/login');
-      return;
-    }
-    if (user?.role === 'admin') load();
-  }, [user, authLoading, navigate]);
+    if (!authLoading && isAdmin) load();
+  }, [isAdmin, authLoading]);
 
   const notify = (m: string) => {
     setToast(m);
     setTimeout(() => setToast(''), 2500);
   };
 
-  if (authLoading || !data) return <div className="min-h-screen pt-32 text-center text-sm text-slate-500">Loading admin console...</div>;
+  if (loadError) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3 shadow-sm">
+        <p className="text-sm font-bold text-slate-900">Website Builder Admin</p>
+        <p className="text-xs text-slate-600">{loadError}</p>
+        <Button size="sm" variant="primary" onClick={load}>Retry</Button>
+      </div>
+    );
+  }
+
+  if (authLoading || !data) return <div className="py-20 text-center text-sm text-slate-500">Loading admin console...</div>;
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] pt-24 pb-16 px-4">

@@ -4,18 +4,19 @@ import {
   BarChart3, Layers, HelpCircle, Package, CreditCard, Users, ShieldCheck, LogOut, Plus
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
-import { useBgiAuth } from '../../context/BgiAuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { bgiApi } from '../../lib/bgiApi';
 import { Button } from '../../components/ui/Button';
 
 type AdminTab = 'analytics' | 'categories' | 'questions' | 'plans' | 'payments' | 'assignments' | 'coupons' | 'audit';
 
 export const BgiAdminPage: React.FC = () => {
-  const { user, loading: authLoading, logout } = useBgiAuth();
+  const { isAdmin, loading: authLoading, logout } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState<AdminTab>('analytics');
   const [data, setData] = useState<any | null>(null);
   const [toast, setToast] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const [newCat, setNewCat] = useState({ name: '', description: '' });
   const [newQ, setNewQ] = useState({ section_id: 'sec-ops', category_id: '', question_text: '', question_type: 'yes_no' });
@@ -24,6 +25,7 @@ export const BgiAdminPage: React.FC = () => {
 
   const load = async () => {
     try {
+      setLoadError('');
       const ov = await bgiApi.getAdminOverview();
       setData(ov);
       if (ov.consultants?.[0] && !assign.consultant_id) {
@@ -32,25 +34,33 @@ export const BgiAdminPage: React.FC = () => {
       if (ov.customers?.[0] && !assign.customer_id) {
         setAssign((a) => ({ ...a, customer_id: ov.customers[0].id }));
       }
-    } catch {}
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to load Business Consulting admin data right now.');
+    }
   };
 
   useEffect(() => {
     document.title = 'BGI Admin Panel — Aadvik Solutions';
-    if (!authLoading && (!user || user.role !== 'admin')) {
-      navigate('/business-consulting/login');
-      return;
-    }
-    if (user?.role === 'admin') load();
-  }, [user, authLoading, navigate]);
+    if (!authLoading && isAdmin) load();
+  }, [isAdmin, authLoading]);
 
   const notify = (m: string) => {
     setToast(m);
     setTimeout(() => setToast(''), 2500);
   };
 
+  if (loadError) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3 shadow-sm">
+        <p className="text-sm font-bold text-slate-900">Business Consulting Admin</p>
+        <p className="text-xs text-slate-600">{loadError}</p>
+        <Button size="sm" variant="primary" onClick={load}>Retry</Button>
+      </div>
+    );
+  }
+
   if (authLoading || !data) {
-    return <div className="min-h-screen pt-32 text-center text-sm text-slate-500">Loading admin panel...</div>;
+    return <div className="py-20 text-center text-sm text-slate-500">Loading admin panel...</div>;
   }
 
   const tabs: { id: AdminTab; label: string; icon: any }[] = [
