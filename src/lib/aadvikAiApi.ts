@@ -83,11 +83,22 @@ export const aadvikAiApi = {
   getAdminOverview: async () => {
     try { return await req('/api/ai/admin/overview'); }
     catch {
+      const cfg = await aadvikAiApi.getConfig();
       return {
-        settings: { enabled: 1, model_name: 'gemini-3.8-flash', system_instructions: 'Official Aadvik AI assistant.', rate_limit_per_min: 20 },
+        settings: {
+          enabled: cfg.enabled ? 1 : 0,
+          model_name: cfg.model_name || 'gemini-flash-lite-latest',
+          system_instructions: 'Official Aadvik AI assistant.',
+          rate_limit_per_min: 20,
+        },
         kb: VERIFIED_KB.map((k, i) => ({ id: `kb-${i}`, category: 'Verified', title: k.title, content: k.text })),
         escalations: [],
-        stats: { total_conversations: 0, total_messages: 0, human_escalations: 0, gemini_configured: false },
+        stats: {
+          total_conversations: 0,
+          total_messages: 0,
+          human_escalations: 0,
+          gemini_configured: Boolean(cfg.gemini_configured),
+        },
       };
     }
   },
