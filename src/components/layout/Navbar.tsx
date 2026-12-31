@@ -49,22 +49,22 @@ export const Navbar: React.FC = () => {
           : 'bg-white/90 backdrop-blur-md border-b border-slate-200/60'
       }`}
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-[76px] sm:h-[84px] flex items-center justify-between gap-4">
         {/* Left: Brand Logo + Name + Tagline */}
         <Link
           to="/"
-          className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus:ring-2 focus:ring-[#FF6B00] rounded-lg py-1"
+          className="flex items-center gap-3 shrink-0 group focus:outline-none focus:ring-2 focus:ring-[#FF6B00] rounded-lg py-1"
         >
           <img
             src={settings.logo_url || '/logo.png'}
             alt={settings.company_name}
-            className="h-11 sm:h-14 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
+            className="h-14 sm:h-[68px] w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
             onError={(e) => {
               (e.target as HTMLImageElement).src = '/logo.png';
             }}
           />
           <div className="hidden sm:flex flex-col justify-center whitespace-nowrap">
-            <span className="text-[16px] font-extrabold tracking-tight text-slate-900 leading-none">
+            <span className="text-[19px] font-extrabold tracking-tight text-slate-900 leading-none">
               Aadvik <span className="text-[#FF6B00]">Solutions</span>
             </span>
             <span className="text-[9px] uppercase tracking-[0.16em] text-slate-500 font-semibold mt-1 leading-none">
