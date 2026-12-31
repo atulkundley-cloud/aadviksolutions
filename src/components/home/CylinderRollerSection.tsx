@@ -15,8 +15,9 @@ interface CylinderRollerSectionProps {
 }
 
 /**
- * Wraps a page section so scrolling gives it a smooth 3D horizontal
- * cylinder / drum-roller rotation around the X-axis.
+ * Wraps a page section so scrolling gives it a smooth, cinematic 3D
+ * horizontal cylinder / drum-roller transition with subtle depth shading
+ * and parallax drift. Pure GPU transform/opacity — zero scroll hijacking.
  */
 export const CylinderRollerSection: React.FC<CylinderRollerSectionProps> = ({
   children,
@@ -32,35 +33,50 @@ export const CylinderRollerSection: React.FC<CylinderRollerSectionProps> = ({
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 30,
-    mass: 0.4,
+    stiffness: 150,
+    damping: 28,
+    mass: 0.45,
   });
 
-  // Gentle 3D horizontal drum curve: rolls in from bottom (-X), flat in middle, rolls out top (+X)
+  // Cinematic 3D drum roll around horizontal X-axis
   const rotateX = useTransform(
     smoothProgress,
-    isHero ? [0, 0.55, 1] : [0, 0.28, 0.72, 1],
-    isHero ? [0, 4, 14] : [-14, 0, 0, 14]
+    isHero ? [0, 0.55, 1] : [0, 0.24, 0.76, 1],
+    isHero ? [0, 3.5, 11] : [-11, 0, 0, 11]
   );
 
+  // Subtle depth scaling so sections recede slightly as they curve away
   const scale = useTransform(
     smoothProgress,
-    isHero ? [0, 0.6, 1] : [0, 0.26, 0.74, 1],
-    isHero ? [1, 0.99, 0.94] : [0.94, 1, 1, 0.94]
+    isHero ? [0, 0.6, 1] : [0, 0.22, 0.78, 1],
+    isHero ? [1, 0.992, 0.955] : [0.955, 1, 1, 0.955]
   );
 
-  // Subtle curved shading along the edges of the cylinder face
+  // Gentle vertical parallax glide for natural momentum
+  const y = useTransform(
+    smoothProgress,
+    isHero ? [0, 1] : [0, 0.5, 1],
+    isHero ? [0, 32] : [26, 0, -26]
+  );
+
+  // Soft curved drum edge shading
   const topShadowOpacity = useTransform(
     smoothProgress,
-    isHero ? [0, 1] : [0, 0.25, 0.5],
-    isHero ? [0, 0.25] : [0.22, 0, 0]
+    isHero ? [0, 1] : [0, 0.24, 0.45],
+    isHero ? [0, 0.22] : [0.22, 0, 0]
   );
 
   const bottomShadowOpacity = useTransform(
     smoothProgress,
-    isHero ? [0, 0.7, 1] : [0.5, 0.78, 1],
-    isHero ? [0, 0.12, 0.35] : [0, 0, 0.28]
+    isHero ? [0, 0.65, 1] : [0.55, 0.78, 1],
+    isHero ? [0, 0.1, 0.32] : [0, 0, 0.26]
+  );
+
+  // Delicate highlight sheen near the crest of the curve
+  const sheenOpacity = useTransform(
+    smoothProgress,
+    isHero ? [0, 0.4, 1] : [0, 0.22, 0.5, 0.78, 1],
+    isHero ? [0, 0.08, 0] : [0.06, 0.12, 0, 0.12, 0.06]
   );
 
   if (prefersReducedMotion) {
@@ -71,12 +87,13 @@ export const CylinderRollerSection: React.FC<CylinderRollerSectionProps> = ({
     <div
       ref={ref}
       className={`relative w-full ${className}`}
-      style={{ perspective: '1600px', overflowX: 'clip' }}
+      style={{ perspective: '1700px', overflowX: 'clip' }}
     >
       <motion.div
         style={{
           rotateX,
           scale,
+          y,
           transformOrigin: 'center center',
           transformStyle: 'preserve-3d',
           willChange: 'transform',
@@ -85,16 +102,21 @@ export const CylinderRollerSection: React.FC<CylinderRollerSectionProps> = ({
       >
         {children}
 
-        {/* Subtle cylindrical drum edge shading (non-interactive) */}
+        {/* Subtle cylindrical drum edge shading & crest sheen */}
         <motion.div
           aria-hidden="true"
           style={{ opacity: topShadowOpacity }}
-          className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-slate-950/55 to-transparent z-30"
+          className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-950/55 to-transparent z-30"
         />
         <motion.div
           aria-hidden="true"
           style={{ opacity: bottomShadowOpacity }}
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/55 to-transparent z-30"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/55 to-transparent z-30"
+        />
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: sheenOpacity }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent z-30"
         />
       </motion.div>
     </div>
@@ -102,12 +124,12 @@ export const CylinderRollerSection: React.FC<CylinderRollerSectionProps> = ({
 };
 
 /**
- * Thin orange scroll-drum progress bar pinned below the top viewport edge.
+ * Thin orange scroll-drum progress bar pinned at the top edge across the whole site.
  */
 export const CylinderScrollProgress: React.FC = () => {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 220,
+    stiffness: 200,
     damping: 32,
     restDelta: 0.001,
   });
@@ -116,7 +138,33 @@ export const CylinderScrollProgress: React.FC = () => {
     <motion.div
       aria-hidden="true"
       style={{ scaleX, transformOrigin: '0% 50%' }}
-      className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#FF6B00] via-amber-400 to-[#EA580C] z-50 pointer-events-none"
+      className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#FF6B00] via-amber-400 to-[#EA580C] shadow-[0_0_10px_rgba(255,107,0,0.45)] z-50 pointer-events-none"
     />
+  );
+};
+
+/**
+ * Subtle page-enter cinematic reveal (fade + gentle lift) used sitewide on route changes.
+ */
+export const CinematicPageReveal: React.FC<{
+  children: React.ReactNode;
+  routeKey: string;
+}> = ({ children, routeKey }) => {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return <>{children}</>;
+  }
+
+  return (
+    <motion.div
+      key={routeKey}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      className="w-full"
+    >
+      {children}
+    </motion.div>
   );
 };

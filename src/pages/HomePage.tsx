@@ -7,10 +7,7 @@ import { MethodologySection } from '../components/home/MethodologySection';
 import { TestimonialsSection } from '../components/home/TestimonialsSection';
 import { OurAssociatesSection } from '../components/home/OurAssociatesSection';
 import { ContactCTA } from '../components/home/ContactCTA';
-import {
-  CylinderRollerSection,
-  CylinderScrollProgress,
-} from '../components/home/CylinderRollerSection';
+import { CylinderRollerSection } from '../components/home/CylinderRollerSection';
 import { useSite } from '../context/SiteContext';
 
 export const HomePage: React.FC = () => {
@@ -22,8 +19,6 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="relative bg-[#090D1A]">
-      <CylinderScrollProgress />
-
       <CylinderRollerSection isHero>
         <HeroSection />
       </CylinderRollerSection>

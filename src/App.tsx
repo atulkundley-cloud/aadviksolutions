@@ -6,6 +6,10 @@ import { BgiAuthProvider } from './context/BgiAuthContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { RouteSeoManager } from './components/seo/RouteSeoManager';
+import {
+  CylinderScrollProgress,
+  CinematicPageReveal,
+} from './components/home/CylinderRollerSection';
 import { getTenantSubdomainFromHost } from './lib/wbTemplates';
 
 // Eager Homepage so initial landing paints immediately
@@ -85,11 +89,15 @@ const ScrollToTop: React.FC = () => {
 };
 
 const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { pathname } = useLocation();
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAFAFA] text-slate-900">
+    <div className="flex flex-col min-h-screen bg-[#FAFAFA] text-slate-900 overflow-x-clip">
+      <CylinderScrollProgress />
       <Navbar />
       <main className="flex-1">
-        <Suspense fallback={<PageLoader />}>{children}</Suspense>
+        <Suspense fallback={<PageLoader />}>
+          <CinematicPageReveal routeKey={pathname}>{children}</CinematicPageReveal>
+        </Suspense>
       </main>
       <Footer />
       <Suspense fallback={null}>
