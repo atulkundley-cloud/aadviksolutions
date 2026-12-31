@@ -6,6 +6,7 @@ import { BgiAuthProvider } from './context/BgiAuthContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { RouteSeoManager } from './components/seo/RouteSeoManager';
+import { SmoothScroll } from './components/ui/SmoothScroll';
 import {
   CylinderScrollProgress,
   CinematicPageReveal,
@@ -92,6 +93,7 @@ const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const { pathname } = useLocation();
   return (
     <div className="flex flex-col min-h-screen bg-[#FAFAFA] text-slate-900 overflow-x-clip">
+      <SmoothScroll />
       <CylinderScrollProgress />
       <Navbar />
       <main className="flex-1">
